@@ -32,12 +32,6 @@
                 <input class="form-control" value="@Model.phone_no" readonly />
             </div>
 
-            <div class="d-flex justify-content-center">
-                <form asp-controller="Account" asp-action="Logout" method="post" class="w-100">
-                    @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-secondary w-100">Logout</button>
-                </form>
-            </div>
         </div>
     </div>
 </div>

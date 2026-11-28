@@ -467,6 +467,7 @@ namespace Advanced_Pet_Grooming.Controllers
                     HttpContext.Session.SetInt32("UserId", staff.staff_id);
                     HttpContext.Session.SetString("UserName", staff.staff_name);
                     HttpContext.Session.SetString("UserRole", staff.role);
+                    HttpContext.Session.SetString("UserPhoto", "/images/default-avatar.png");
                     SaveDevPassword(email, password);
 
                     if (staff.role == "Admin")
@@ -572,6 +573,9 @@ namespace Advanced_Pet_Grooming.Controllers
             HttpContext.Session.SetInt32("UserId", customer.customer_id);
             HttpContext.Session.SetString("UserName", customer.name);
             HttpContext.Session.SetString("UserRole", "Customer");
+            HttpContext.Session.SetString("UserPhoto", string.IsNullOrEmpty(customer.profile_photo)
+            ? "/images/default-avatar.png"
+            : customer.profile_photo);
             SaveDevPassword(email, password);
 
             return RedirectToAction("Index", "Home");

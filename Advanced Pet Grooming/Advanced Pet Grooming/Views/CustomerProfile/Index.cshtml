@@ -41,37 +41,19 @@
                    readonly />
         </div>
 
-        <!-- Three Buttons -->
-        <div class="row g-2 mt-3">
+        <!-- Edit & DeleteButtons -->
+        <div class="d-flex gap-2 mt-4">
+            <a asp-controller="CustomerProfile"
+               asp-action="Edit"
+               class="btn btn-primary w-50">
+                Edit Profile
+            </a>
 
-            <div class="col-md-4">
-                <a asp-controller="CustomerProfile"
-                   asp-action="Edit"
-                   class="btn btn-primary w-100">
-                    Edit Profile
-                </a>
-            </div>
-
-            <div class="col-md-4">
-                <a asp-controller="CustomerProfile"
-                   asp-action="Delete"
-                   class="btn btn-danger w-100"
-                   onclick="return confirm('Are you sure you want to delete your account?');">
-                    Delete Account
-                </a>
-            </div>
-
-            <div class="col-md-4">
-                <a asp-controller="Account"
-                   asp-action="Logout"
-                   class="btn btn-secondary w-100">
-                    Logout
-                </a>
-
-            </div>
-
+            <a asp-controller="CustomerProfile"
+               asp-action="Delete"
+               class="btn btn-danger w-50">
+                Delete Account
+            </a>
         </div>
-
     </div>
-
 </div>

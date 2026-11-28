@@ -1,5 +1,4 @@
-﻿
-using Advanced_Pet_Grooming.Data;
+﻿using Advanced_Pet_Grooming.Data;
 using Advanced_Pet_Grooming.Models;
 using Microsoft.AspNetCore.Mvc;
 
@@ -65,7 +64,7 @@ namespace Advanced_Pet_Grooming.Controllers
         // POST: Save Customer Profile
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Edit(string name, string email, string phone_no)
+        public async Task<IActionResult> Edit(string name, string email, string phone_no, IFormFile? profilePhoto)
         {
             int? customerId = HttpContext.Session.GetInt32("UserId");
 
@@ -129,11 +128,40 @@ namespace Advanced_Pet_Grooming.Controllers
                 return View(customer);
             }
 
-            // Save updated information
-            _context.SaveChanges();
+            // Save uploaded profile photo if provided
+            if (profilePhoto != null && profilePhoto.Length > 0)
+            {
+                var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
+                var ext = Path.GetExtension(profilePhoto.FileName).ToLowerInvariant();
 
-            // Update Session username
+                if (!allowedExtensions.Contains(ext))
+                {
+                    ViewBag.Error = "Invalid image format. Please upload a JPG, PNG, WEBP, or GIF file.";
+                    return View(customer);
+                }
+
+                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "profiles");
+                Directory.CreateDirectory(uploadsFolder);
+
+                var uniqueFileName = $"{Guid.NewGuid()}{ext}";
+                var filePath = Path.Combine(uploadsFolder, uniqueFileName);
+
+                using (var stream = new FileStream(filePath, FileMode.Create))
+                {
+                    await profilePhoto.CopyToAsync(stream);
+                }
+
+                customer.profile_photo = $"/uploads/profiles/{uniqueFileName}";
+            }
+
+            // Save updated information
+            await _context.SaveChangesAsync();
+
+            // Update Session username and photo so navbar refreshes immediately
             HttpContext.Session.SetString("UserName", customer.name);
+            HttpContext.Session.SetString("UserPhoto", string.IsNullOrEmpty(customer.profile_photo)
+                ? "/images/default-avatar.png"
+                : customer.profile_photo);
 
             return RedirectToAction("Index");
         }
@@ -193,7 +221,5 @@ namespace Advanced_Pet_Grooming.Controllers
 
             return RedirectToAction("Login", "Account");
         }
-
-
     }
 }

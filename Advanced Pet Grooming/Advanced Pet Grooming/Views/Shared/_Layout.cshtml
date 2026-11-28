@@ -11,6 +11,13 @@
     <link rel="stylesheet" href="~/Advanced_Pet_Grooming.styles.css" asp-append-version="true" />
 </head>
 <body>
+    @{
+        var userId = Context.Session.GetInt32("UserId");
+        var userName = Context.Session.GetString("UserName");
+        var userRole = Context.Session.GetString("UserRole");
+        var userPhoto = Context.Session.GetString("UserPhoto") ?? "/images/default-avatar.png";
+    }
+
     <header class="pickagroom-nav">
         <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light border-bottom box-shadow">
             <div class="container-fluid px-4">
@@ -24,6 +31,7 @@
 
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-end">
                     <ul class="navbar-nav align-items-sm-center gap-2">
+                        <!-- Always Visible Tabs -->
                         <li class="nav-item">
                             <a class="btn-outline-brown-pill" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                         </li>
@@ -34,41 +42,87 @@
                             <a class="btn-outline-brown-pill" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
                         </li>
 
-                        @if (Context.Session.GetString("UserRole") == "Customer")
-                        {
-                            <li class="nav-item">
-                                <a class="btn-outline-brown-pill"
-                                   asp-controller="Pet"
-                                   asp-action="Index">My Pets</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="btn-outline-brown-pill"
-                                   asp-controller="CustomerProfile"
-                                   asp-action="Index">My Profile</a>
-                            </li>
-                        }
-                        else if (Context.Session.GetString("UserRole") == "Admin")
-                        {
-                            <li class="nav-item">
-                                <a class="btn-outline-brown-pill"
-                                   asp-controller="AdminStaff"
-                                   asp-action="Index">Manage Staff</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="btn-outline-brown-pill"
-                                   asp-controller="Account"
-                                   asp-action="Profile">My Profile</a>
-                            </li>
-                        }
-
+                        <!-- Dev Accounts Helper -->
                         <li class="nav-item">
                             <a class="btn-outline-brown-pill"
                                asp-controller="DevAccounts"
                                asp-action="Index">[Dev: Accounts]</a>
                         </li>
 
-                        @if (Context.Session.GetInt32("UserId") == null)
+                        @if (userId != null && !string.IsNullOrEmpty(userRole))
                         {
+                            <!-- Profile Picture Dropdown (Role-Based Menu) -->
+                            <li class="nav-item dropdown">
+                                <a class="nav-link p-0 d-flex align-items-center"
+                                   href="#"
+                                   id="profileDropdown"
+                                   role="button"
+                                   data-bs-toggle="dropdown"
+                                   aria-expanded="false"
+                                   title="@userName (@userRole)">
+                                    <img src="@userPhoto"
+                                         alt="@userName"
+                                         class="rounded-circle border border-2"
+                                         style="width: 42px; height: 42px; object-fit: cover; border-color: #52321D !important;" />
+                                </a>
+
+                                <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2"
+                                    aria-labelledby="profileDropdown"
+                                    style="min-width: 210px;">
+                                    <!-- User Info Header -->
+                                    <li class="px-3 py-2">
+                                        <div class="fw-bold text-dark">@userName</div>
+                                        <span class="badge bg-info text-dark">@userRole</span>
+                                    </li>
+                                    <li><hr class="dropdown-divider" /></li>
+
+                                    <!-- Common Profile Link (routes Customer to CustomerProfile, Staff/Admin to Account/Profile) -->
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="Account" asp-action="Profile">
+                                            My Profile
+                                        </a>
+                                    </li>
+
+                                    <!-- Customer-Only Tabs -->
+                                    @if (userRole == "Customer")
+                                    {
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="Pet" asp-action="Index">
+                                                My Pets
+                                            </a>
+                                        </li>
+                                    }
+
+                                    <!-- Admin-Only Tabs -->
+                                    @if (userRole == "Admin")
+                                    {
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="AdminStaff" asp-action="Index">
+                                                Manage Staff
+                                            </a>
+                                        </li>
+                                    }
+
+                                    <!-- Staff / Groomer-Only Tabs (Add future Staff links here) -->
+                                    @if (userRole == "Staff" || userRole == "Groomer")
+                                    {
+                                        @* Example for future tabs:
+                                        <li><a class="dropdown-item" asp-controller="StaffSchedule" asp-action="Index">My Schedule</a></li>
+                                        *@
+                                    }
+
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <a class="dropdown-item text-danger" asp-controller="Account" asp-action="Logout">
+                                            Logout
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+                        }
+                        else
+                        {
+                            <!-- Guest Login Pill -->
                             <li class="nav-item">
                                 <a class="btn-teal-pill"
                                    asp-controller="Account"
