@@ -61,7 +61,12 @@ namespace Advanced_Pet_Grooming.Controllers
         }
 
         // View Announcements (Admin sees all; Public/Customer/Staff see currently Active only)
-        public async Task<IActionResult> Index(string? searchKeyword)
+        // View Announcements (Admin sees all; Public/Customer/Staff see currently Active only)
+        // View Announcements (Admin sees all; Public/Customer/Staff see currently Active only)
+        public async Task<IActionResult> Index(
+            string? searchKeyword,
+            string? timeFilter,
+            string? sortBy)
         {
             await SyncAnnouncementStatusesAsync();
 
@@ -77,20 +82,61 @@ namespace Advanced_Pet_Grooming.Controllers
                     a.EndDate.Date >= today);
             }
 
+            // 1. Keyword filter
             if (!string.IsNullOrWhiteSpace(searchKeyword))
             {
-                query = query.Where(a => a.Title.Contains(searchKeyword) || a.Description.Contains(searchKeyword));
+                query = query.Where(a =>
+                    a.Title.Contains(searchKeyword) ||
+                    a.Description.Contains(searchKeyword));
             }
 
-            var list = await query.OrderByDescending(a => a.StartDate).ToListAsync();
+            // 2. Time Period filter
+            if (!string.IsNullOrWhiteSpace(timeFilter))
+            {
+                switch (timeFilter)
+                {
+                    case "Today":
+                        query = query.Where(a => a.StartDate.Date <= today && a.EndDate.Date >= today);
+                        break;
+                    case "ThisWeek":
+                        var weekEnd = today.AddDays(7);
+                        query = query.Where(a => a.StartDate.Date <= weekEnd && a.EndDate.Date >= today);
+                        break;
+                    case "ThisMonth":
+                        var monthStart = new DateTime(today.Year, today.Month, 1);
+                        var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+                        query = query.Where(a => a.StartDate.Date <= monthEnd && a.EndDate.Date >= monthStart);
+                        break;
+                    case "Scheduled":
+                        query = query.Where(a => a.Status == "Scheduled");
+                        break;
+                    case "Expired":
+                        query = query.Where(a => a.Status == "Expired");
+                        break;
+                }
+            }
+
+            // 3. Sort By
+            query = sortBy switch
+            {
+                "oldest" => query.OrderBy(a => a.StartDate).ThenBy(a => a.AnnouncementId),
+                "title_asc" => query.OrderBy(a => a.Title),
+                "title_desc" => query.OrderByDescending(a => a.Title),
+                _ => query.OrderByDescending(a => a.StartDate).ThenByDescending(a => a.AnnouncementId) // newest (default)
+            };
+
+            var list = await query.ToListAsync();
 
             if (!list.Any())
             {
-                ViewBag.Notice = "No announcements found.";
+                ViewBag.Notice = "No announcements found matching your filter.";
             }
 
             ViewBag.SearchKeyword = searchKeyword;
+            ViewBag.TimeFilter = timeFilter;
+            ViewBag.SortBy = sortBy;
             ViewBag.IsAdmin = isAdmin;
+
             return View(list);
         }
 

@@ -37,25 +37,54 @@
     <form asp-controller="Announcements"
           asp-action="Index"
           method="get"
-          class="mb-4">
-        <div class="input-group">
-            <input name="searchKeyword"
-                   value="@ViewBag.SearchKeyword"
-                   class="form-control"
-                   placeholder="Search announcements" />
+          class="card card-body bg-light border-0 shadow-sm mb-4">
+        <div class="row g-2 align-items-end">
+            <!-- Keyword Search (takes the remaining space) -->
+            <div class="col-md">
+                <label class="form-label small text-muted mb-1">Keyword</label>
+                <input type="text"
+                       name="searchKeyword"
+                       value="@ViewBag.SearchKeyword"
+                       class="form-control"
+                       placeholder="Search announcements..." />
+            </div>
 
-            <button type="submit" class="btn btn-primary">
-                Search
-            </button>
+            <!-- Compact Time Period Filter -->
+            <div class="col-md-auto">
+                <label class="form-label small text-muted mb-1">Time Period</label>
+                <select name="timeFilter" class="form-select w-auto">
+                    <option value="">All Time</option>
+                    <option value="Today" selected="@(ViewBag.TimeFilter == "Today")">Active Today</option>
+                    <option value="ThisWeek" selected="@(ViewBag.TimeFilter == "ThisWeek")">Next 7 Days</option>
+                    <option value="ThisMonth" selected="@(ViewBag.TimeFilter == "ThisMonth")">This Month</option>
+                    @if (ViewBag.IsAdmin == true)
+                    {
+                        <option value="Scheduled" selected="@(ViewBag.TimeFilter == "Scheduled")">Scheduled (Future)</option>
+                        <option value="Expired" selected="@(ViewBag.TimeFilter == "Expired")">Expired (Past)</option>
+                    }
+                </select>
+            </div>
 
-            @if (!string.IsNullOrEmpty(ViewBag.SearchKeyword))
-            {
+            <!-- Compact Sort By -->
+            <div class="col-md-auto">
+                <label class="form-label small text-muted mb-1">Sort By</label>
+                <select name="sortBy" class="form-select w-auto">
+                    <option value="newest" selected="@(string.IsNullOrEmpty(ViewBag.SortBy) || ViewBag.SortBy == "newest")">Newest First</option>
+                    <option value="oldest" selected="@(ViewBag.SortBy == "oldest")">Oldest First</option>
+                    <option value="title_asc" selected="@(ViewBag.SortBy == "title_asc")">Title (A–Z)</option>
+                    <option value="title_desc" selected="@(ViewBag.SortBy == "title_desc")">Title (Z–A)</option>
+                </select>
+            </div>
+
+            <!-- Filter & Reset Buttons -->
+            <div class="col-md-auto d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Filter</button>
                 <a asp-controller="Announcements"
                    asp-action="Index"
                    class="btn btn-outline-secondary">
                     Reset
                 </a>
-            }
+            </div>
         </div>
     </form>
 
