@@ -3,71 +3,204 @@
     ViewData["Title"] = "Edit Announcement";
 }
 
-<div class="row justify-content-center mt-4">
-    <div class="col-md-7">
-        <div class="card shadow-sm border-0 p-4">
-            <h2 class="mb-3" style="color: #52321D; font-weight: 700;">Edit Announcement</h2>
+<style>
+    :root {
+        --pg-teal: #1B9AAA;
+        --pg-teal-dark: #15808E;
+        --pg-yellow: #F5C76B;
+        --pg-yellow-dark: #E8B551;
+        --pg-brown: #543927;
+        --pg-cream: #F7F4EB;
+        --pg-white: #FFFFFF;
+    }
 
-            <form asp-action="Edit" method="post" enctype="multipart/form-data">
-                @Html.AntiForgeryToken()
-                <input type="hidden" asp-for="AnnouncementId" />
-                <input type="hidden" asp-for="ImagePath" />
+    .edit-announcement-wrapper {
+        max-width: 740px;
+        margin: 2.5rem auto 4rem;
+        padding: 0 1rem;
+    }
 
-                <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+    .pg-edit-card {
+        background: var(--pg-white);
+        border-radius: 26px;
+        box-shadow: 0 10px 30px rgba(84, 57, 39, 0.1);
+        padding: 2.25rem 2.5rem;
+        border-top: 6px solid var(--pg-yellow);
+    }
 
+    .pg-edit-header {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        margin-bottom: 1.75rem;
+    }
+
+    .pg-edit-title {
+        color: var(--pg-brown);
+        font-weight: 800;
+        font-size: 1.9rem;
+        margin: 0;
+    }
+
+    .pg-form-label {
+        color: var(--pg-brown);
+        font-weight: 700;
+        font-size: 0.92rem;
+        margin-bottom: 0.45rem;
+    }
+
+    .pg-cream-input {
+        background-color: var(--pg-cream) !important;
+        border: 1px solid #E5DEC9 !important;
+        border-radius: 12px !important;
+        color: var(--pg-brown) !important;
+        padding: 0.6rem 0.95rem;
+    }
+
+    .pg-cream-select {
+        background-color: var(--pg-cream) !important;
+        border: 1px solid #E5DEC9 !important;
+        border-radius: 12px !important;
+        color: var(--pg-brown) !important;
+        padding: 0.6rem 2.4rem 0.6rem 0.95rem !important;
+    }
+
+        .pg-cream-input:focus,
+        .pg-cream-select:focus {
+            box-shadow: 0 0 0 0.2rem rgba(27, 154, 170, 0.2) !important;
+            border-color: var(--pg-teal) !important;
+        }
+
+    /* Warm Yellow "Choose File" button */
+    .pg-cream-input[type="file"]::file-selector-button {
+        background-color: var(--pg-yellow);
+        color: var(--pg-brown);
+        border: none;
+        border-radius: 8px;
+        padding: 0.35rem 0.85rem;
+        margin-right: 0.85rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+    }
+
+        .pg-cream-input[type="file"]::file-selector-button:hover {
+            background-color: var(--pg-yellow-dark);
+        }
+
+    .pg-preview-box {
+        background-color: var(--pg-cream);
+        border-radius: 16px;
+        padding: 1rem;
+        border: 1px dashed #D8CEB8;
+    }
+
+    .btn-pg-teal {
+        background-color: var(--pg-teal);
+        color: var(--pg-white) !important;
+        border: 2px solid var(--pg-teal);
+        border-radius: 50px;
+        padding: 0.55rem 1.75rem;
+        font-weight: 600;
+        font-size: 0.95rem;
+        transition: all 0.2s ease;
+    }
+
+        .btn-pg-teal:hover {
+            background-color: var(--pg-teal-dark);
+            border-color: var(--pg-teal-dark);
+        }
+
+    .btn-pg-outline {
+        background-color: var(--pg-white);
+        color: var(--pg-brown) !important;
+        border: 1.5px solid var(--pg-brown);
+        border-radius: 50px;
+        padding: 0.55rem 1.75rem;
+        font-weight: 600;
+        font-size: 0.95rem;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+    }
+
+        .btn-pg-outline:hover {
+            background-color: var(--pg-brown);
+            color: var(--pg-white) !important;
+        }
+</style>
+
+<div class="edit-announcement-wrapper">
+    <div class="pg-edit-card">
+
+        <div class="pg-edit-header">
+            <h2 class="pg-edit-title">Edit Announcement</h2>
+            <img src="~/images/Brown_Paw_2.png" alt="" style="width: 26px; transform: rotate(15deg);" />
+        </div>
+
+        <form asp-action="Edit" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="AnnouncementId" />
+            <input type="hidden" asp-for="ImagePath" />
+
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+            <div class="mb-3">
+                <label asp-for="Title" class="pg-form-label"></label>
+                <input asp-for="Title" class="form-control pg-cream-input" required />
+                <span asp-validation-for="Title" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="pg-form-label"></label>
+                <textarea asp-for="Description" class="form-control pg-cream-input" rows="4" required></textarea>
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.ImagePath))
+            {
                 <div class="mb-3">
-                    <label asp-for="Title" class="form-label"></label>
-                    <input asp-for="Title" class="form-control" required />
-                    <span asp-validation-for="Title" class="text-danger"></span>
-                </div>
-
-                <div class="mb-3">
-                    <label asp-for="Description" class="form-label"></label>
-                    <textarea asp-for="Description" class="form-control" rows="4" required></textarea>
-                    <span asp-validation-for="Description" class="text-danger"></span>
-                </div>
-
-                @if (!string.IsNullOrEmpty(Model.ImagePath))
-                {
-                    <div class="mb-3">
-                        <label class="form-label d-block">Current Image</label>
+                    <label class="pg-form-label d-block">Current Image</label>
+                    <div class="pg-preview-box d-inline-block">
                         <img src="@Model.ImagePath"
                              alt="@Model.Title"
-                             class="img-fluid rounded border"
+                             class="img-fluid rounded-3"
                              style="max-height: 220px; object-fit: cover;" />
                     </div>
-                }
-
-                <div class="mb-3">
-                    <label asp-for="ImageFile" class="form-label">Change Announcement Image (Optional)</label>
-                    <input asp-for="ImageFile" type="file" accept="image/*" class="form-control" />
                 </div>
+            }
 
-                <div class="row">
-                    <div class="col-md-4 mb-3">
-                        <label asp-for="StartDate" class="form-label">Publish Start Date</label>
-                        <input asp-for="StartDate" type="date" value="@Model.StartDate.ToString("yyyy-MM-dd")" class="form-control" required />
-                        <span asp-validation-for="StartDate" class="text-danger"></span>
-                    </div>
-                    <div class="col-md-4 mb-3">
-                        <label asp-for="EndDate" class="form-label">Publish End Date</label>
-                        <input asp-for="EndDate" type="date" value="@Model.EndDate.ToString("yyyy-MM-dd")" class="form-control" required />
-                        <span asp-validation-for="EndDate" class="text-danger"></span>
-                    </div>
-                    <div class="col-md-4 mb-3">
-                        <label asp-for="Status" class="form-label">Status</label>
-                        <select asp-for="Status" class="form-select">
-                            <option value="Active">Auto (Based on Dates)</option>
-                            <option value="Inactive">Inactive (Force Hide)</option>
-                        </select>
-                    </div>
-                </div>
+            <div class="mb-3">
+                <label asp-for="ImageFile" class="pg-form-label">Change Announcement Image (Optional)</label>
+                <input asp-for="ImageFile" type="file" accept="image/*" class="form-control pg-cream-input" />
+            </div>
 
-                <div class="d-flex gap-2 mt-2">
-                    <button type="submit" class="btn-teal-pill">Save Changes</button>
-                    <a asp-action="Index" class="btn-outline-brown-pill">Cancel</a>
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <label asp-for="StartDate" class="pg-form-label">Publish Start Date</label>
+                    <input asp-for="StartDate" type="date" value="@Model.StartDate.ToString("yyyy-MM-dd")" class="form-control pg-cream-input" required />
+                    <span asp-validation-for="StartDate" class="text-danger small"></span>
                 </div>
-            </form>
-        </div>
+                <div class="col-md-3">
+                    <label asp-for="EndDate" class="pg-form-label">Publish End Date</label>
+                    <input asp-for="EndDate" type="date" value="@Model.EndDate.ToString("yyyy-MM-dd")" class="form-control pg-cream-input" required />
+                    <span asp-validation-for="EndDate" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Status" class="pg-form-label">Status</label>
+                    <select asp-for="Status" class="form-select pg-cream-select">
+                        <option value="Active">Auto (Based on Dates)</option>
+                        <option value="Inactive">Inactive (Force Hide)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-2">
+                <button type="submit" class="btn-pg-teal">Save Changes</button>
+                <a asp-action="Index" class="btn-pg-outline">Cancel</a>
+            </div>
+        </form>
     </div>
 </div>
