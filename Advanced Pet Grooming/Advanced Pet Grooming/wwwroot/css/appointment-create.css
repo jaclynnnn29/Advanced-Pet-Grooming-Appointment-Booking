@@ -1,0 +1,183 @@
+﻿/* PickAGroom Brand Palette Wizard */
+.pg-wizard-shell {
+    background: #ffffff;
+    border: 1.5px solid #e6dfd5;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 10px 28px rgba(74, 53, 37, 0.08);
+}
+
+/* Left Stepper Sidebar (Teal Brand Theme) */
+.pg-sidebar {
+    background: linear-gradient(180deg, #25969b 0%, #1d7a7e 100%);
+    color: #ffffff;
+    padding: 1.5rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 100%;
+}
+
+.pg-step-pill {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+    .pg-step-pill:hover {
+        background: rgba(255, 255, 255, 0.2);
+    }
+
+    .pg-step-pill.active {
+        background: rgba(255, 255, 255, 0.24);
+        border-color: #f5b041;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+.pg-step-circle {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.55);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.pg-step-pill.active .pg-step-circle {
+    border-color: #f5b041;
+    background: #f5b041;
+    color: #4a3525;
+}
+
+.pg-step-pill.completed .pg-step-circle {
+    border-color: #f5b041;
+    background: #f5b041;
+    color: #ffffff;
+}
+
+.pg-step-sub {
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.88);
+    border-top: 1px dashed rgba(255, 255, 255, 0.28);
+    margin-top: 0.45rem;
+    padding-top: 0.4rem;
+}
+
+/* Right Content Area */
+.pg-content-pane {
+    padding: 1.75rem 2rem;
+    background: #ffffff;
+}
+
+.pg-heading-brown {
+    color: #4a3525;
+    font-weight: 800;
+}
+
+.pg-badge-gold {
+    background-color: #fff4df;
+    color: #9a6310;
+    border: 1px solid #f5b041;
+    font-weight: 700;
+}
+
+/* Add-On Service Cards (Pic 2 Style in PickAGroom Colors) */
+.pg-addon-card {
+    border: 1.5px solid #e6dfd5;
+    border-radius: 12px;
+    padding: 0.9rem 1.1rem;
+    background: #faf7f2;
+    transition: all 0.18s ease;
+    cursor: pointer;
+}
+
+    .pg-addon-card:hover {
+        border-color: #25969b;
+    }
+
+    .pg-addon-card.selected {
+        background: #eef9f9;
+        border-color: #25969b;
+        box-shadow: 0 3px 10px rgba(37, 150, 155, 0.12);
+    }
+
+.pg-addon-price {
+    color: #d98a1c;
+    font-weight: 800;
+}
+
+/* Time Slot Pills (Pic 4 Style in PickAGroom Teal) */
+.slot-card {
+    border-radius: 12px;
+    padding: 0.75rem 0.9rem;
+    transition: all 0.18s ease;
+    border: 1.5px solid #cde7e8;
+}
+
+.slot-card-available {
+    background: #f2fbfb;
+    color: #1c6e72;
+}
+
+    .slot-card-available:hover {
+        background: #dff4f5;
+        border-color: #25969b;
+    }
+
+.slot-card-selected {
+    background: #25969b !important;
+    color: #ffffff !important;
+    border-color: #1c6e72 !important;
+    box-shadow: 0 4px 12px rgba(37, 150, 155, 0.25);
+}
+
+.slot-card-full {
+    background: #f3f1ed;
+    border-color: #e2ddd5;
+    color: #9c958c;
+    cursor: not-allowed;
+}
+
+/* PickAGroom Pill Buttons */
+.btn-pg-teal {
+    background-color: #25969b;
+    border-color: #25969b;
+    color: #ffffff;
+    border-radius: 50px;
+    font-weight: 700;
+    padding: 0.55rem 1.75rem;
+}
+
+    .btn-pg-teal:hover:not(:disabled) {
+        background-color: #1d7a7e;
+        border-color: #1d7a7e;
+        color: #ffffff;
+    }
+
+    .btn-pg-teal:disabled {
+        background-color: #9ecfd1;
+        border-color: #9ecfd1;
+        color: #ffffff;
+    }
+
+.btn-pg-outline {
+    background-color: #ffffff;
+    border: 1.5px solid #4a3525;
+    color: #4a3525;
+    border-radius: 50px;
+    font-weight: 700;
+    padding: 0.55rem 1.5rem;
+}
+
+    .btn-pg-outline:hover {
+        background-color: #4a3525;
+        color: #ffffff;
+    }

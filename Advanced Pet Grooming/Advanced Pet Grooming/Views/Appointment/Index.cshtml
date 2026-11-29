@@ -1,0 +1,148 @@
+﻿@model IEnumerable<Advanced_Pet_Grooming.Models.Appointment>
+@{
+    ViewData["Title"] = "Appointments";
+    var role = Context.Session.GetString("UserRole");
+    bool isCustomer = role == "Customer";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h3 class="mb-0 fw-bold">@(isCustomer ? "My Grooming Appointments" : "Appointment Schedule")</h3>
+            <small class="text-muted">@(isCustomer ? "View, reschedule, or cancel your bookings." : "Manage customer and walk-in grooming appointments.")</small>
+        </div>
+        <a asp-controller="Appointment" asp-action="Create" class="btn btn-success">
+            + @(isCustomer ? "Book Appointment" : "New Walk-In Booking")
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Filter Bar -->
+    <form asp-controller="Appointment" asp-action="Index" method="get" class="row g-2 mb-3 p-3 border rounded-3 bg-light">
+        @if (!isCustomer)
+        {
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Filter by Date</label>
+                <input type="date" name="filterDate" value="@ViewBag.FilterDate" class="form-control" />
+            </div>
+        }
+        <div class="col-md-4">
+            <label class="form-label small fw-bold">Filter by Status</label>
+            <select name="status" class="form-select">
+                <option value="">All Statuses</option>
+                @foreach (var s in new[] { "Pending", "Confirmed", "Completed", "Cancelled" })
+                {
+                    <option value="@s" selected="@(ViewBag.SelectedStatus == s)">@s</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4 d-flex align-items-end gap-2">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a asp-controller="Appointment" asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+
+    <div class="table-responsive shadow-sm rounded-3 bg-white">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    @if (!isCustomer)
+                    {
+                        <th>Customer</th>
+                    }
+                    <th>Pet</th>
+                    <th>Service Package</th>
+                    <th>Date &amp; Time Slot</th>
+                    <th>Type</th>
+                    <th>Groomer</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="@(isCustomer ? 8 : 9)" class="text-center text-muted py-4">
+                            No appointments found.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model)
+                    {
+                        string badgeClass = item.appointment_status switch
+                        {
+                            "Confirmed" => "bg-primary",
+                            "Completed" => "bg-success",
+                            "Cancelled" => "bg-secondary",
+                            _ => "bg-warning text-dark"
+                        };
+
+                        <tr>
+                            <td>#@item.appointment_id</td>
+                            @if (!isCustomer)
+                            {
+                                <td>
+                                    <div class="fw-semibold">@item.Customer?.name</div>
+                                    <small class="text-muted">@item.Customer?.phone_no</small>
+                                </td>
+                            }
+                            <td>
+                                @item.Pet?.pet_name
+                                <small class="text-muted">(@item.Pet?.pet_type)</small>
+                            </td>
+                            <td>@item.service_package</td>
+                            <td>
+                                <div>@item.appointment_date.ToString("dd MMM yyyy")</div>
+                                <small class="text-muted">@item.time_slot</small>
+                            </td>
+                            <td><span class="badge bg-info text-dark">@item.booking_type</span></td>
+                            <td>@(item.Staff?.staff_name ?? "Unassigned")</td>
+                            <td><span class="badge @badgeClass">@item.appointment_status</span></td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1">
+                                    @if (item.appointment_status != "Cancelled" && item.appointment_status != "Completed")
+                                    {
+                                        <a asp-controller="Appointment" asp-action="Edit" asp-route-id="@item.appointment_id"
+                                           class="btn btn-sm btn-outline-primary">
+                                            @(isCustomer ? "Reschedule" : "Edit")
+                                        </a>
+                                        <form asp-controller="Appointment" asp-action="Cancel" asp-route-id="@item.appointment_id"
+                                              method="post" class="d-inline"
+                                              onsubmit="return confirm('Cancel this appointment and release the slot?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-warning">Cancel</button>
+                                        </form>
+                                    }
+                                    <form asp-controller="Appointment" asp-action="Delete" asp-route-id="@item.appointment_id"
+                                          method="post" class="d-inline"
+                                          onsubmit="return confirm('Permanently delete Appointment #@item.appointment_id?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
