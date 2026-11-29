@@ -10,19 +10,45 @@ namespace Advanced_Pet_Grooming.Controllers
         private readonly ApplicationDbContext _context;
         private const int MaxBookingsPerSlot = 5;
 
-        public static readonly List<string> StandardTimeSlots = new()
+        // Adjust slot labels and 24-hour start times here whenever needed
+        public static readonly List<(string Label, TimeSpan StartTime)> SlotSchedule = new()
         {
-            "09:00 AM - 10:30 AM",
-            "10:30 AM - 12:00 PM",
-            "01:00 PM - 02:30 PM",
-            "02:30 PM - 04:00 PM",
-            "04:00 PM - 05:30 PM"
+            ("10:00 AM - 12:00 PM", new TimeSpan(10, 0, 0)),
+            ("12:00 PM - 02:00 PM", new TimeSpan(12, 0, 0)),
+            ("02:00 PM - 04:00 PM", new TimeSpan(14, 0, 0)),
+            ("04:00 PM - 06:00 PM", new TimeSpan(16, 0, 0)),
+            ("06:00 PM - 07:30 PM", new TimeSpan(18, 0, 0))
         };
+
+        public static List<string> StandardTimeSlots => SlotSchedule.Select(s => s.Label).ToList();
 
         public AppointmentController(ApplicationDbContext context)
         {
             _context = context;
         }
+
+        private bool IsSlotInPast(DateTime appointmentDate, string? timeSlot)
+        {
+            var now = DateTime.Now;
+            if (appointmentDate.Date < now.Date)
+                return true;
+
+            if (appointmentDate.Date == now.Date)
+            {
+                var matchedSlot = SlotSchedule.FirstOrDefault(s =>
+                    string.Equals(s.Label, timeSlot, StringComparison.OrdinalIgnoreCase));
+
+                // Blocks slots that have already started OR start within the next 30 minutes
+                if (!string.IsNullOrEmpty(matchedSlot.Label) &&
+                    now.TimeOfDay.Add(TimeSpan.FromMinutes(30)) >= matchedSlot.StartTime)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+   
 
         // ==========================================
         // DFD 3.3: VIEW APPOINTMENTS (Customer & Staff/Admin)
@@ -62,7 +88,7 @@ namespace Advanced_Pet_Grooming.Controllers
         }
 
         // ==========================================
-        // LIVE SLOT AVAILABILITY (Max 5 per date + time_slot)
+        // LIVE SLOT AVAILABILITY (Max 5 per date + time_slot & blocks past slots)
         // ==========================================
         [HttpGet]
         public IActionResult GetSlotAvailability(DateTime date)
@@ -73,15 +99,19 @@ namespace Advanced_Pet_Grooming.Controllers
                 .Select(g => new { TimeSlot = g.Key, Count = g.Count() })
                 .ToDictionary(x => x.TimeSlot, x => x.Count);
 
-            var result = StandardTimeSlots.Select(slot =>
+            var result = SlotSchedule.Select(slot =>
             {
-                int booked = slotCounts.ContainsKey(slot) ? slotCounts[slot] : 0;
+                int booked = slotCounts.TryGetValue(slot.Label, out int c) ? c : 0;
+                bool isFull = booked >= MaxBookingsPerSlot;
+                bool isPassed = IsSlotInPast(date, slot.Label);
+
                 return new
                 {
-                    timeSlot = slot,
+                    timeSlot = slot.Label,
                     bookedCount = booked,
                     remaining = Math.Max(0, MaxBookingsPerSlot - booked),
-                    isFull = booked >= MaxBookingsPerSlot
+                    isFull = isFull,
+                    isPassed = isPassed
                 };
             });
 
@@ -138,7 +168,7 @@ namespace Advanced_Pet_Grooming.Controllers
                 return RedirectToAction("Login", "Account");
 
             ReloadCreateViewBags(role, userId.Value);
-            return View(new Appointment { appointment_date = DateTime.Today.AddDays(1) });
+            return View(new Appointment { appointment_date = DateTime.Today });
         }
 
         [HttpPost]
@@ -151,7 +181,6 @@ namespace Advanced_Pet_Grooming.Controllers
             if (userId == null)
                 return RedirectToAction("Login", "Account");
 
-            // Set booking_type & initial status per DFD 3.2 & Data Dictionary
             if (role == "Customer")
             {
                 model.customer_id = userId.Value;
@@ -164,7 +193,6 @@ namespace Advanced_Pet_Grooming.Controllers
                 model.appointment_status = "Confirmed";
             }
 
-            // Default staff_id if auto-assigned
             if (model.staff_id == 0)
             {
                 var defaultStaff = _context.Staffs
@@ -175,7 +203,22 @@ namespace Advanced_Pet_Grooming.Controllers
                 }
             }
 
-            // Server-side guard: block booking if slot already has 5 active appointments
+            if (model.customer_id == 0 || model.pet_id == 0 ||
+                string.IsNullOrWhiteSpace(model.time_slot) ||
+                string.IsNullOrWhiteSpace(model.service_package))
+            {
+                ViewBag.Error = "Please select a pet, grooming package, date, and available time slot.";
+                ReloadCreateViewBags(role, userId.Value);
+                return View(model);
+            }
+
+            if (IsSlotInPast(model.appointment_date, model.time_slot))
+            {
+                ViewBag.Error = $"Time slot ({model.time_slot}) on {model.appointment_date:dd/MM/yyyy} has already passed. Please choose an upcoming slot.";
+                ReloadCreateViewBags(role, userId.Value);
+                return View(model);
+            }
+
             int activeCount = _context.Appointments.Count(a =>
                 a.appointment_date.Date == model.appointment_date.Date &&
                 a.time_slot == model.time_slot &&
@@ -188,15 +231,6 @@ namespace Advanced_Pet_Grooming.Controllers
                 return View(model);
             }
 
-            if (model.customer_id == 0 || model.pet_id == 0 ||
-                string.IsNullOrWhiteSpace(model.time_slot) ||
-                string.IsNullOrWhiteSpace(model.service_package))
-            {
-                ViewBag.Error = "Please select a pet, grooming package, date, and available time slot.";
-                ReloadCreateViewBags(role, userId.Value);
-                return View(model);
-            }
-
             _context.Appointments.Add(model);
             _context.SaveChanges();
 
@@ -205,7 +239,7 @@ namespace Advanced_Pet_Grooming.Controllers
         }
 
         // ==========================================
-        // DFD 3.3: UPDATE / RESCHEDULE / CANCEL APPOINTMENT
+        // DFD 3.3: UPDATE / RESCHEDULE APPOINTMENT
         // ==========================================
         [HttpGet]
         public IActionResult Edit(int id)
@@ -229,7 +263,7 @@ namespace Advanced_Pet_Grooming.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Edit(int id, DateTime appointment_date, string time_slot, string service_package, string appointment_status, int? staff_id)
+        public IActionResult Edit(int id, DateTime appointment_date, string time_slot, string? service_package, string? appointment_status, int? staff_id)
         {
             int? userId = HttpContext.Session.GetInt32("UserId");
             string? role = HttpContext.Session.GetString("UserRole");
@@ -239,8 +273,17 @@ namespace Advanced_Pet_Grooming.Controllers
             if (appointment == null) return NotFound();
             if (role == "Customer" && appointment.customer_id != userId.Value) return Forbid();
 
+            bool slotChanged = appointment.appointment_date.Date != appointment_date.Date ||
+                               !string.Equals(appointment.time_slot, time_slot, StringComparison.OrdinalIgnoreCase);
+
             if (appointment_status != "Cancelled")
             {
+                if (slotChanged && IsSlotInPast(appointment_date, time_slot))
+                {
+                    TempData["Error"] = $"Cannot move to {time_slot} on {appointment_date:dd/MM/yyyy} — that slot has already passed.";
+                    return RedirectToAction("Edit", new { id });
+                }
+
                 int slotCount = _context.Appointments.Count(a =>
                     a.appointment_id != id &&
                     a.appointment_date.Date == appointment_date.Date &&
@@ -263,7 +306,10 @@ namespace Advanced_Pet_Grooming.Controllers
 
             if (role != "Customer")
             {
-                appointment.appointment_status = appointment_status;
+                if (!string.IsNullOrWhiteSpace(appointment_status))
+                {
+                    appointment.appointment_status = appointment_status;
+                }
                 if (staff_id.HasValue && staff_id.Value > 0)
                 {
                     appointment.staff_id = staff_id.Value;
@@ -275,6 +321,9 @@ namespace Advanced_Pet_Grooming.Controllers
             return RedirectToAction("Index");
         }
 
+        // ==========================================
+        // DFD 3.3: CANCEL APPOINTMENT (Releases Slot)
+        // ==========================================
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult Cancel(int id)
@@ -291,6 +340,28 @@ namespace Advanced_Pet_Grooming.Controllers
             _context.SaveChanges();
 
             TempData["Success"] = "Appointment cancelled and time slot released.";
+            return RedirectToAction("Index");
+        }
+
+        // ==========================================
+        // DFD 3.3: DELETE APPOINTMENT (Permanent Remove)
+        // ==========================================
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Delete(int id)
+        {
+            int? userId = HttpContext.Session.GetInt32("UserId");
+            string? role = HttpContext.Session.GetString("UserRole");
+            if (userId == null) return RedirectToAction("Login", "Account");
+
+            var appointment = _context.Appointments.FirstOrDefault(a => a.appointment_id == id);
+            if (appointment == null) return NotFound();
+            if (role == "Customer" && appointment.customer_id != userId.Value) return Forbid();
+
+            _context.Appointments.Remove(appointment);
+            _context.SaveChanges();
+
+            TempData["Success"] = "Appointment deleted successfully.";
             return RedirectToAction("Index");
         }
 
