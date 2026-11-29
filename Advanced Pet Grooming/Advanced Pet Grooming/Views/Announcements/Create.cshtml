@@ -3,57 +3,297 @@
     ViewData["Title"] = "Create Announcement";
 }
 
-<div class="row justify-content-center mt-4">
-    <div class="col-md-7">
-        <div class="card shadow-sm border-0 p-4">
-            <h2 class="mb-3" style="color: #52321D; font-weight: 700;">Create New Announcement</h2>
+<style>
+    :root {
+        --pg-teal: #1B9AAA;
+        --pg-teal-dark: #15808E;
+        --pg-yellow: #F5C76B;
+        --pg-yellow-dark: #E8B551;
+        --pg-brown: #543927;
+        --pg-cream: #F7F4EB;
+        --pg-white: #FFFFFF;
+    }
 
-            <form asp-action="Create" method="post" enctype="multipart/form-data">
-                @Html.AntiForgeryToken()
-                <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+    .create-announcement-wrapper {
+        max-width: 740px;
+        margin: 2.5rem auto 4rem;
+        padding: 0 1rem;
+    }
 
-                <div class="mb-3">
-                    <label asp-for="Title" class="form-label">Title*</label>
-                    <input asp-for="Title" class="form-control" />
-                    <span asp-validation-for="Title" class="text-danger"></span>
-                </div>
+    .pg-create-card {
+        background: var(--pg-white);
+        border-radius: 26px;
+        box-shadow: 0 10px 30px rgba(84, 57, 39, 0.1);
+        padding: 2.25rem 2.5rem;
+        border-top: 6px solid var(--pg-yellow);
+    }
 
-                <div class="mb-3">
-                    <label asp-for="Description" class="form-label">Description*</label>
-                    <textarea asp-for="Description" class="form-control" rows="4"></textarea>
-                    <span asp-validation-for="Description" class="text-danger"></span>
-                </div>
+    .pg-create-header {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        margin-bottom: 1.75rem;
+    }
 
-                <div class="mb-3">
-                    <label asp-for="ImageFile" class="form-label">Announcement Image</label>
-                    <input asp-for="ImageFile" type="file" accept="image/*" class="form-control" />
-                </div>
+    .pg-create-title {
+        color: var(--pg-brown);
+        font-weight: 800;
+        font-size: 1.9rem;
+        margin: 0;
+    }
 
-                <div class="row">
-                    <div class="col-md-4 mb-3">
-                        <label asp-for="StartDate" class="form-label">Publish Start Date</label>
-                        <input asp-for="StartDate" type="date" value="@Model.StartDate.ToString("yyyy-MM-dd")" class="form-control" required />
-                        <span asp-validation-for="StartDate" class="text-danger"></span>
-                    </div>
-                    <div class="col-md-4 mb-3">
-                        <label asp-for="EndDate" class="form-label">Publish End Date</label>
-                        <input asp-for="EndDate" type="date" value="@Model.EndDate.ToString("yyyy-MM-dd")" class="form-control" required />
-                        <span asp-validation-for="EndDate" class="text-danger"></span>
-                    </div>
-                    <div class="col-md-4 mb-3">
-                        <label asp-for="Status" class="form-label">Status</label>
-                        <select asp-for="Status" class="form-select">
-                            <option value="Active">Auto (Based on Dates)</option>
-                            <option value="Inactive">Inactive (Force Hide)</option>
-                        </select>
-                    </div>
-                </div>
+    .pg-form-label {
+        color: var(--pg-brown);
+        font-weight: 700;
+        font-size: 0.92rem;
+        margin-bottom: 0.45rem;
+    }
 
-                <div class="d-flex gap-2 mt-2">
-                    <button type="submit" class="btn-teal-pill">Publish Announcement</button>
-                    <a asp-action="Index" class="btn-outline-brown-pill">Cancel</a>
-                </div>
-            </form>
+    .pg-cream-input {
+        background-color: var(--pg-cream) !important;
+        border: 1px solid #E5DEC9 !important;
+        border-radius: 12px !important;
+        color: var(--pg-brown) !important;
+        padding: 0.6rem 0.95rem;
+    }
+
+    .pg-cream-select {
+        background-color: var(--pg-cream) !important;
+        border: 1px solid #E5DEC9 !important;
+        border-radius: 12px !important;
+        color: var(--pg-brown) !important;
+        padding: 0.6rem 2.4rem 0.6rem 0.95rem !important;
+    }
+
+        .pg-cream-input:focus,
+        .pg-cream-select:focus {
+            box-shadow: 0 0 0 0.2rem rgba(27, 154, 170, 0.2) !important;
+            border-color: var(--pg-teal) !important;
+        }
+
+    /* Word Count Badge under bottom-right of inputs */
+    .pg-word-counter {
+        text-align: right;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #8C7A6B;
+        margin-top: 0.3rem;
+    }
+
+        .pg-word-counter span {
+            color: var(--pg-teal);
+            font-weight: 700;
+        }
+
+    /* Warm Yellow "Choose File" button */
+    .pg-cream-input[type="file"]::file-selector-button {
+        background-color: var(--pg-yellow);
+        color: var(--pg-brown);
+        border: none;
+        border-radius: 8px;
+        padding: 0.35rem 0.85rem;
+        margin-right: 0.85rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+    }
+
+        .pg-cream-input[type="file"]::file-selector-button:hover {
+            background-color: var(--pg-yellow-dark);
+        }
+
+    .btn-pg-teal {
+        background-color: var(--pg-teal);
+        color: var(--pg-white) !important;
+        border: 2px solid var(--pg-teal);
+        border-radius: 50px;
+        padding: 0.55rem 1.75rem;
+        font-weight: 600;
+        font-size: 0.95rem;
+        transition: all 0.2s ease;
+    }
+
+        .btn-pg-teal:hover {
+            background-color: var(--pg-teal-dark);
+            border-color: var(--pg-teal-dark);
+        }
+
+    .btn-pg-outline {
+        background-color: var(--pg-white);
+        color: var(--pg-brown) !important;
+        border: 1.5px solid var(--pg-brown);
+        border-radius: 50px;
+        padding: 0.55rem 1.75rem;
+        font-weight: 600;
+        font-size: 0.95rem;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+    }
+
+        .btn-pg-outline:hover {
+            background-color: var(--pg-brown);
+            color: var(--pg-white) !important;
+        }
+</style>
+
+<div class="create-announcement-wrapper">
+    <div class="pg-create-card">
+
+        <div class="pg-create-header">
+            <h2 class="pg-create-title">Create New Announcement</h2>
+            <img src="~/images/Brown_Paw_2.png" alt="" style="width: 26px; transform: rotate(15deg);" />
         </div>
+
+        <form asp-action="Create" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+            <!-- Title -->
+            <div class="mb-3">
+                <label asp-for="Title" class="pg-form-label">Title*</label>
+                <input asp-for="Title" id="announcementTitle" class="form-control pg-cream-input" required />
+                <div class="d-flex justify-content-between align-items-center mt-1">
+                    <span id="titleRuleError" class="text-danger small fw-semibold"></span>
+                    <div class="pg-word-counter mt-0" id="titleCounterBox">
+                        <span id="titleCharCount">0</span>characters 
+                    </div>
+                </div>
+                <span asp-validation-for="Title" class="text-danger small"></span>
+            </div>
+
+            <!-- Description -->
+            <div class="mb-3">
+                <label asp-for="Description" class="pg-form-label">Description*</label>
+                <textarea asp-for="Description" id="announcementDescription" class="form-control pg-cream-input" rows="4" required></textarea>
+                <div class="d-flex justify-content-between align-items-center mt-1">
+                    <span id="descRuleError" class="text-danger small fw-semibold"></span>
+                    <div class="pg-word-counter mt-0" id="descCounterBox">
+                        <span id="descCharCount">0</span>characters
+                    </div>
+                </div>
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ImageFile" class="pg-form-label">Announcement Image</label>
+                <input asp-for="ImageFile" type="file" accept="image/*" class="form-control pg-cream-input" />
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <label asp-for="StartDate" class="pg-form-label">Publish Start Date</label>
+                    <input asp-for="StartDate" type="date" value="@Model.StartDate.ToString("yyyy-MM-dd")" class="form-control pg-cream-input" required />
+                    <span asp-validation-for="StartDate" class="text-danger small"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="EndDate" class="pg-form-label">Publish End Date</label>
+                    <input asp-for="EndDate" type="date" value="@Model.EndDate.ToString("yyyy-MM-dd")" class="form-control pg-cream-input" required />
+                    <span asp-validation-for="EndDate" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Status" class="pg-form-label">Status</label>
+                    <select asp-for="Status" class="form-select pg-cream-select">
+                        <option value="Active">Auto (Based on Dates)</option>
+                        <option value="Inactive">Inactive (Force Hide)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-2">
+                <button type="submit" class="btn-pg-teal">Publish Announcement</button>
+                <a asp-action="Index" class="btn-pg-outline">Cancel</a>
+            </div>
+        </form>
     </div>
 </div>
+
+<script>
+    (function () {
+        const RULES = {
+            title: {
+                inputId: "announcementTitle",
+                counterId: "titleCharCount",
+                boxId: "titleCounterBox",
+                errorId: "titleRuleError",
+                min: 20,
+                max: 200,
+                label: "Title"
+            },
+            desc: {
+                inputId: "announcementDescription",
+                counterId: "descCharCount",
+                boxId: "descCounterBox",
+                errorId: "descRuleError",
+                min: 160,
+                max: null,
+                label: "Description"
+            }
+        };
+
+        function getNonSpaceLength(text) {
+            return text.replace(/\s/g, "").length;
+        }
+
+        function validateField(rule, showError) {
+            const input = document.getElementById(rule.inputId);
+            const counter = document.getElementById(rule.counterId);
+            const box = document.getElementById(rule.boxId);
+            const errorEl = document.getElementById(rule.errorId);
+            if (!input || !counter) return true;
+
+            const count = getNonSpaceLength(input.value);
+            counter.textContent = count;
+
+            let message = "";
+            if (count === 0) {
+                message = `${rule.label} is required.`;
+            } else if (count < rule.min) {
+                message = `${rule.label} must be at least ${rule.min} characters (excluding spaces).`;
+            } else if (rule.max !== null && count > rule.max) {
+                message = `${rule.label} must be between ${rule.min} and ${rule.max} characters (excluding spaces).`;
+            }
+
+            const isOverMax = rule.max !== null && count > rule.max;
+            const isInvalid = message !== "";
+
+            if (box) {
+                box.classList.toggle("limit-warning", isOverMax || (showError && isInvalid));
+            }
+            if (errorEl) {
+                errorEl.textContent = showError && isInvalid ? message : "";
+            }
+            input.classList.toggle("pg-input-error", showError && isInvalid);
+
+            return !isInvalid;
+        }
+
+        const titleInput = document.getElementById(RULES.title.inputId);
+        const descInput = document.getElementById(RULES.desc.inputId);
+        const form = titleInput ? titleInput.closest("form") : null;
+
+        validateField(RULES.title, false);
+        validateField(RULES.desc, false);
+
+        if (titleInput) {
+            titleInput.addEventListener("input", () => validateField(RULES.title, true));
+        }
+        if (descInput) {
+            descInput.addEventListener("input", () => validateField(RULES.desc, true));
+        }
+
+        if (form) {
+            form.addEventListener("submit", function (e) {
+                const isTitleValid = validateField(RULES.title, true);
+                const isDescValid = validateField(RULES.desc, true);
+
+                if (!isTitleValid || !isDescValid) {
+                    e.preventDefault();
+                    (!isTitleValid ? titleInput : descInput).focus();
+                }
+            });
+        }
+    })();
+</script>

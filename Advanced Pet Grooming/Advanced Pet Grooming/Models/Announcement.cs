@@ -1,6 +1,7 @@
 ﻿using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.RegularExpressions;
 
 namespace Advanced_Pet_Grooming.Models
 {
@@ -11,7 +12,7 @@ namespace Advanced_Pet_Grooming.Models
 
         [Required(ErrorMessage = "Title is required")]
         [StringLength(200, MinimumLength = 20, 
-            ErrorMessage = "Title must be between 20 and 300 characters.")]
+            ErrorMessage = "Title must be between 20 and 200 characters.")]
         public string Title { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Description is required")]
@@ -36,5 +37,32 @@ namespace Advanced_Pet_Grooming.Models
         [Display(Name = "Publish End Date")]
         public DateTime EndDate { get; set; } = DateTime.Today.AddDays(7);
         public DateTime Date { get; set; } = DateTime.Now;
+    }
+
+    public class NonSpaceLengthAttribute : ValidationAttribute
+    {
+        private readonly int _min;
+        private readonly int _max;
+
+        public NonSpaceLengthAttribute(int min, int max = int.MaxValue)
+        {
+            _min = min;
+            _max = max;
+        }
+
+        protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)
+        {
+            if (value == null) return ValidationResult.Success; // Let [Required] handle empty/null
+
+            string text = value.ToString() ?? string.Empty;
+            int nonSpaceCount = Regex.Replace(text, @"\s+", "").Length;
+
+            if (nonSpaceCount < _min || nonSpaceCount > _max)
+            {
+                return new ValidationResult(ErrorMessage);
+            }
+
+            return ValidationResult.Success;
+        }
     }
 }

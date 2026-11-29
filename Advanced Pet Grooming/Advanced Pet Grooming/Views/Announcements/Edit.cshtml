@@ -71,6 +71,20 @@
             border-color: var(--pg-teal) !important;
         }
 
+    /* Word Count Badge under bottom-right of inputs */
+    .pg-word-counter {
+        text-align: right;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #8C7A6B;
+        margin-top: 0.3rem;
+    }
+
+        .pg-word-counter span {
+            color: var(--pg-teal);
+            font-weight: 700;
+        }
+
     /* Warm Yellow "Choose File" button */
     .pg-cream-input[type="file"]::file-selector-button {
         background-color: var(--pg-yellow);
@@ -147,15 +161,29 @@
 
             <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
 
+            <!-- Title -->
             <div class="mb-3">
-                <label asp-for="Title" class="pg-form-label"></label>
-                <input asp-for="Title" class="form-control pg-cream-input" required />
+                <label asp-for="Title" class="pg-form-label">Title*</label>
+                <input asp-for="Title" id="announcementTitle" class="form-control pg-cream-input" required />
+                <div class="d-flex justify-content-between align-items-center mt-1">
+                    <span id="titleRuleError" class="text-danger small fw-semibold"></span>
+                    <div class="pg-word-counter mt-0" id="titleCounterBox">
+                        <span id="titleCharCount">0</span> characters
+                    </div>
+                </div>
                 <span asp-validation-for="Title" class="text-danger small"></span>
             </div>
 
+            <!-- Description -->
             <div class="mb-3">
-                <label asp-for="Description" class="pg-form-label"></label>
-                <textarea asp-for="Description" class="form-control pg-cream-input" rows="4" required></textarea>
+                <label asp-for="Description" class="pg-form-label">Description*</label>
+                <textarea asp-for="Description" id="announcementDescription" class="form-control pg-cream-input" rows="4" required></textarea>
+                <div class="d-flex justify-content-between align-items-center mt-1">
+                    <span id="descRuleError" class="text-danger small fw-semibold"></span>
+                    <div class="pg-word-counter mt-0" id="descCounterBox">
+                        <span id="descCharCount">0</span> characters
+                    </div>
+                </div>
                 <span asp-validation-for="Description" class="text-danger small"></span>
             </div>
 
@@ -204,3 +232,91 @@
         </form>
     </div>
 </div>
+
+<script>
+    (function () {
+        const RULES = {
+            title: {
+                inputId: "announcementTitle",
+                counterId: "titleCharCount",
+                boxId: "titleCounterBox",
+                errorId: "titleRuleError",
+                min: 20,
+                max: 200,
+                label: "Title"
+            },
+            desc: {
+                inputId: "announcementDescription",
+                counterId: "descCharCount",
+                boxId: "descCounterBox",
+                errorId: "descRuleError",
+                min: 160,
+                max: null,
+                label: "Description"
+            }
+        };
+
+        function getNonSpaceLength(text) {
+            return text.replace(/\s/g, "").length;
+        }
+
+        function validateField(rule, showError) {
+            const input = document.getElementById(rule.inputId);
+            const counter = document.getElementById(rule.counterId);
+            const box = document.getElementById(rule.boxId);
+            const errorEl = document.getElementById(rule.errorId);
+            if (!input || !counter) return true;
+
+            const count = getNonSpaceLength(input.value);
+            counter.textContent = count;
+
+            let message = "";
+            if (count === 0) {
+                message = `${rule.label} is required.`;
+            } else if (count < rule.min) {
+                message = `${rule.label} must be at least ${rule.min} characters (excluding spaces).`;
+            } else if (rule.max !== null && count > rule.max) {
+                message = `${rule.label} must be between ${rule.min} and ${rule.max} characters (excluding spaces).`;
+            }
+
+            const isOverMax = rule.max !== null && count > rule.max;
+            const isInvalid = message !== "";
+
+            if (box) {
+                box.classList.toggle("limit-warning", isOverMax || (showError && isInvalid));
+            }
+            if (errorEl) {
+                errorEl.textContent = showError && isInvalid ? message : "";
+            }
+            input.classList.toggle("pg-input-error", showError && isInvalid);
+
+            return !isInvalid;
+        }
+
+        const titleInput = document.getElementById(RULES.title.inputId);
+        const descInput = document.getElementById(RULES.desc.inputId);
+        const form = titleInput ? titleInput.closest("form") : null;
+
+        validateField(RULES.title, false);
+        validateField(RULES.desc, false);
+
+        if (titleInput) {
+            titleInput.addEventListener("input", () => validateField(RULES.title, true));
+        }
+        if (descInput) {
+            descInput.addEventListener("input", () => validateField(RULES.desc, true));
+        }
+
+        if (form) {
+            form.addEventListener("submit", function (e) {
+                const isTitleValid = validateField(RULES.title, true);
+                const isDescValid = validateField(RULES.desc, true);
+
+                if (!isTitleValid || !isDescValid) {
+                    e.preventDefault();
+                    (!isTitleValid ? titleInput : descInput).focus();
+                }
+            });
+        }
+    })();
+</script>
