@@ -128,9 +128,9 @@ footer.footer {
 /* Teal Pill Button ("Book an Appointment Now") */
 a.btn-teal-pill,
 .btn-teal-pill {
-    background-color: #1E8E93 !important;
+    background-color: var(--teal-primary) !important;
     color: #ffffff !important;
-    border: 2px solid #1E8E93 !important;
+    border: 2px solid var(--teal-primary) !important;
     border-radius: 50px !important;
     padding: 10px 28px !important;
     font-weight: 600 !important;
@@ -171,13 +171,120 @@ a.btn-outline-brown-pill,
         transform: translateY(-2px);
     }
 
-/* Mobile adjustment so text remains readable on narrow screens */
-@media (max-width: 767.98px) {
-    .home-hero-banner {
-        background-image: linear-gradient( 180deg, rgba(250, 249, 245, 0.95) 0%, rgba(250, 249, 245, 0.88) 60%, rgba(250, 249, 245, 0.45) 100% ), url('/images/DogNPet_Home.png');
-        background-position: 75% bottom;
-        min-height: 480px;
-        align-items: flex-start;
-        padding-top: 36px;
-    }
+/* =========================================
+   POPULAR SERVICES POSTERS (PICKAGROOM THEME)
+   ========================================= */
+
+.pg-poster-card {
+    background-color: #ffffff;
+    border: 1.5px solid rgba(82, 50, 29, 0.14);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 10px 24px rgba(82, 50, 29, 0.07);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
+
+    .pg-poster-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 14px 30px rgba(82, 50, 29, 0.11);
+    }
+
+.pg-poster-top {
+    background-color: var(--bg-cream);
+    border-bottom: 1.5px solid rgba(82, 50, 29, 0.12);
+    padding: 1.5rem 1.75rem;
+    text-align: center;
+}
+
+.pg-poster-title {
+    font-family: 'Fredoka', cursive, sans-serif;
+    color: var(--brown-dark);
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    margin: 0.5rem 0 0.35rem;
+}
+
+.pg-poster-tier-pill {
+    display: inline-block;
+    background-color: rgba(244, 190, 94, 0.22);
+    color: var(--brown-dark);
+    border: 1px solid var(--gold-accent);
+    border-radius: 50px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.25rem 0.85rem;
+}
+
+.pg-poster-body {
+    padding: 1.5rem 1.75rem;
+}
+
+.pg-poster-note {
+    background-color: var(--bg-cream);
+    border-radius: 12px;
+    padding: 0.7rem 0.95rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 1.25rem;
+}
+
+.pg-poster-section {
+    margin-bottom: 1.25rem;
+}
+
+    .pg-poster-section:last-child {
+        margin-bottom: 0;
+    }
+
+.pg-poster-heading {
+    color: var(--teal-primary);
+    font-size: 0.82rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    border-bottom: 2px solid var(--gold-accent);
+    padding-bottom: 0.3rem;
+    margin-bottom: 0.75rem;
+}
+
+.pg-poster-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px dashed rgba(82, 50, 29, 0.14);
+    font-size: 0.92rem;
+}
+
+    .pg-poster-row:last-child {
+        border-bottom: none;
+    }
+
+.pg-poster-label {
+    color: var(--brown-dark);
+    font-weight: 600;
+}
+
+.pg-poster-price {
+    color: var(--teal-primary);
+    font-weight: 800;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.pg-poster-footer {
+    background-color: var(--bg-cream);
+    border-top: 1.5px solid rgba(82, 50, 29, 0.12);
+    padding: 1.15rem 1.75rem;
+    text-align: center;
+}
+
+/* =========================================
+   DECORATIVE SERVICES POSTERS PAGE
+   ========================================= */
+
+.pg-services-stage {
+    position: relative;
+    overflow: hidden;
+    padding:

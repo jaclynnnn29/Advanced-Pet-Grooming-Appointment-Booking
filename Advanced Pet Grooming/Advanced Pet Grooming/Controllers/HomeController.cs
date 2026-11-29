@@ -18,6 +18,11 @@ namespace Advanced_Pet_Grooming.Controllers
             return View();
         }
 
+        public IActionResult Services()
+        {
+            return View();
+        }
+
         public IActionResult Privacy()
         {
             return View();

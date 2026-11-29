@@ -31,15 +31,15 @@
 
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-end">
                     <ul class="navbar-nav align-items-sm-center gap-2">
-                        <!-- Always Visible Tabs -->
+                        <!-- Core Navigation -->
                         <li class="nav-item">
-                            <a class="btn-outline-brown-pill" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                            <a class="btn-outline-brown-pill" asp-controller="Home" asp-action="Index">Home</a>
                         </li>
                         <li class="nav-item">
-                            <a class="btn-outline-brown-pill" asp-area="" asp-controller="Announcements" asp-action="Index">Announcements</a>
+                            <a class="btn-outline-brown-pill" asp-controller="Home" asp-action="Services">Services</a>
                         </li>
                         <li class="nav-item">
-                            <a class="btn-outline-brown-pill" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                            <a class="btn-outline-brown-pill" asp-controller="Announcements" asp-action="Index">Announcements</a>
                         </li>
 
                         <!-- Dev Accounts Helper -->
@@ -69,21 +69,18 @@
                                 <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2"
                                     aria-labelledby="profileDropdown"
                                     style="min-width: 210px;">
-                                    <!-- User Info Header -->
                                     <li class="px-3 py-2">
                                         <div class="fw-bold text-dark">@userName</div>
                                         <span class="badge bg-info text-dark">@userRole</span>
                                     </li>
                                     <li><hr class="dropdown-divider" /></li>
 
-                                    <!-- Common Profile Link (routes Customer to CustomerProfile, Staff/Admin to Account/Profile) -->
                                     <li>
                                         <a class="dropdown-item" asp-controller="Account" asp-action="Profile">
                                             My Profile
                                         </a>
                                     </li>
 
-                                    <!-- Customer-Only Tabs -->
                                     @if (userRole == "Customer")
                                     {
                                         <li>
@@ -91,9 +88,13 @@
                                                 My Pets
                                             </a>
                                         </li>
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="Appointment" asp-action="Index">
+                                                My Appointments
+                                            </a>
+                                        </li>
                                     }
 
-                                    <!-- Admin-Only Tabs -->
                                     @if (userRole == "Admin")
                                     {
                                         <li>
@@ -101,14 +102,25 @@
                                                 Manage Staff
                                             </a>
                                         </li>
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="Appointment" asp-action="Index">
+                                                All Appointments
+                                            </a>
+                                        </li>
                                     }
 
-                                    <!-- Staff / Groomer-Only Tabs (Add future Staff links here) -->
                                     @if (userRole == "Staff" || userRole == "Groomer")
                                     {
-                                        @* Example for future tabs:
-                                        <li><a class="dropdown-item" asp-controller="StaffSchedule" asp-action="Index">My Schedule</a></li>
-                                        *@
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="Appointment" asp-action="Index">
+                                                Appointments Queue
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="Appointment" asp-action="Create">
+                                                Create Walk-In Booking
+                                            </a>
+                                        </li>
                                     }
 
                                     <li><hr class="dropdown-divider" /></li>
@@ -122,7 +134,6 @@
                         }
                         else
                         {
-                            <!-- Guest Login Pill -->
                             <li class="nav-item">
                                 <a class="btn-teal-pill"
                                    asp-controller="Account"
