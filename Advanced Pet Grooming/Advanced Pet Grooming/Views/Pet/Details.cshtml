@@ -6,20 +6,14 @@
 
 <div class="container py-4">
 
-    <!-- Success Message -->
+    <!-- Alert Message -->
     @if (TempData["SuccessMessage"] != null)
     {
-        <div class="alert alert-success">
-            @TempData["SuccessMessage"]
-        </div>
+        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
     }
-
-    <!-- Error Message -->
-    @if (TempData["ErrorMessage"] != null)
+    else if (TempData["ErrorMessage"] != null)
     {
-        <div class="alert alert-danger">
-            @TempData["ErrorMessage"]
-        </div>
+        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
     }
 
     <!-- Page Header -->

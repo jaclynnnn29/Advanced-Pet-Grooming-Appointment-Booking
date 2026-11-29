@@ -1,5 +1,4 @@
-﻿
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Advanced_Pet_Grooming.Data;
@@ -31,7 +30,6 @@ namespace Advanced_Pet_Grooming.Controllers
         {
             return HttpContext.Session.GetString("UserRole") == "Customer";
         }
-
 
         // Get pet belonging to current Customer
         private async Task<Pet?> GetCustomerPet(int id)
@@ -174,7 +172,6 @@ namespace Advanced_Pet_Grooming.Controllers
                 .Include(p => p.PetPhotos)
                 .Where(p => p.customer_id == customerId.Value);
 
-            // Search pet name
             if (!string.IsNullOrWhiteSpace(searchString))
             {
                 pets = pets.Where(p =>
@@ -248,29 +245,18 @@ namespace Advanced_Pet_Grooming.Controllers
                 return RedirectToAction("Login", "Account");
             }
 
-            // Remove fields that are calculated by the system
             ModelState.Remove("Customer");
             ModelState.Remove("PetPhotos");
             ModelState.Remove("size_category");
 
+            bool hasVaccineName = !string.IsNullOrWhiteSpace(pet.vaccine_name);
+            bool hasVaccinationDate = pet.vaccination_date.HasValue;
+            bool hasExpiryDate = pet.vaccination_expiry_date.HasValue;
 
-            // Check vaccination information
-            bool hasVaccineName =
-                !string.IsNullOrWhiteSpace(pet.vaccine_name);
-
-            bool hasVaccinationDate =
-                pet.vaccination_date.HasValue;
-
-            bool hasExpiryDate =
-                pet.vaccination_expiry_date.HasValue;
-
-            // All vaccination information is empty
             if (!hasVaccineName && !hasVaccinationDate && !hasExpiryDate)
             {
                 pet.is_vaccinated = false;
             }
-
-            // All vaccination information is provided
             else if (hasVaccineName && hasVaccinationDate && hasExpiryDate)
             {
                 pet.is_vaccinated = true;
@@ -284,8 +270,6 @@ namespace Advanced_Pet_Grooming.Controllers
                         "Expiry date cannot be earlier than vaccination date.");
                 }
             }
-
-            // Some information is missing
             else
             {
                 ModelState.AddModelError(
@@ -293,8 +277,6 @@ namespace Advanced_Pet_Grooming.Controllers
                     "Please provide complete vaccination information.");
             }
 
-
-            // Check photos
             if (!ValidatePhotos(photos))
             {
                 ModelState.AddModelError(
@@ -302,7 +284,6 @@ namespace Advanced_Pet_Grooming.Controllers
                     "Only JPG, JPEG, PNG and WEBP images up to 5MB each are allowed.");
             }
 
-            // Check size category
             if (pet.size_category == null)
             {
                 ModelState.AddModelError(
@@ -310,7 +291,6 @@ namespace Advanced_Pet_Grooming.Controllers
                     "Please select a pet size.");
             }
 
-            // Check age
             if (pet.age < 0)
             {
                 ModelState.AddModelError(
@@ -323,18 +303,12 @@ namespace Advanced_Pet_Grooming.Controllers
                 return View(pet);
             }
 
-            // Assign Customer ID automatically
             pet.customer_id = customerId.Value;
-
-           
-
             pet.PetPhotos = new List<PetPhoto>();
 
             _context.Pets.Add(pet);
+            await _context.SaveChangesAsync();
 
-            await _context.SaveChangesAsync();/////////////
-
-            // Save uploaded photos
             var savedPhotos = await SavePhotos(pet.pet_id, photos);
 
             if (savedPhotos.Count > 0)
@@ -343,6 +317,7 @@ namespace Advanced_Pet_Grooming.Controllers
                 await _context.SaveChangesAsync();
             }
 
+            TempData.Remove("ErrorMessage");
             TempData["SuccessMessage"] = "Pet added successfully!";
 
             return RedirectToAction(nameof(Index));
@@ -393,25 +368,15 @@ namespace Advanced_Pet_Grooming.Controllers
 
             ModelState.Remove("Customer");
             ModelState.Remove("PetPhotos");
-            
 
-            // Check vaccination information
-            bool hasVaccineName =
-                !string.IsNullOrWhiteSpace(pet.vaccine_name);
+            bool hasVaccineName = !string.IsNullOrWhiteSpace(pet.vaccine_name);
+            bool hasVaccinationDate = pet.vaccination_date.HasValue;
+            bool hasExpiryDate = pet.vaccination_expiry_date.HasValue;
 
-            bool hasVaccinationDate =
-                pet.vaccination_date.HasValue;
-
-            bool hasExpiryDate =
-                pet.vaccination_expiry_date.HasValue;
-
-            // All vaccination information is empty
             if (!hasVaccineName && !hasVaccinationDate && !hasExpiryDate)
             {
                 pet.is_vaccinated = false;
             }
-
-            // All vaccination information is provided
             else if (hasVaccineName && hasVaccinationDate && hasExpiryDate)
             {
                 pet.is_vaccinated = true;
@@ -425,15 +390,12 @@ namespace Advanced_Pet_Grooming.Controllers
                         "Expiry date cannot be earlier than vaccination date.");
                 }
             }
-
-            // Some information is missing
             else
             {
                 ModelState.AddModelError(
                     "vaccine_name",
                     "Please provide complete vaccination information.");
             }
-
 
             if (!ValidatePhotos(photos))
             {
@@ -465,7 +427,6 @@ namespace Advanced_Pet_Grooming.Controllers
                 return View(pet);
             }
 
-            // Update pet information
             existingPet.pet_name = pet.pet_name;
             existingPet.pet_type = pet.pet_type;
             existingPet.breed = pet.breed;
@@ -473,17 +434,14 @@ namespace Advanced_Pet_Grooming.Controllers
             existingPet.age = pet.age;
             existingPet.size_category = pet.size_category;
 
-
             existingPet.is_vaccinated = pet.is_vaccinated;
             existingPet.vaccine_name = pet.vaccine_name;
             existingPet.vaccination_date = pet.vaccination_date;
-            existingPet.vaccination_expiry_date =
-                pet.vaccination_expiry_date;
+            existingPet.vaccination_expiry_date = pet.vaccination_expiry_date;
 
             existingPet.medical_record = pet.medical_record;
             existingPet.pet_remark = pet.pet_remark;
 
-            // Add new photos without deleting old photos
             var newPhotos = await SavePhotos(id, photos);
 
             if (newPhotos.Count > 0)
@@ -493,8 +451,8 @@ namespace Advanced_Pet_Grooming.Controllers
 
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] =
-                "Pet information updated successfully!";
+            TempData.Remove("ErrorMessage");
+            TempData["SuccessMessage"] = "Pet information updated successfully!";
 
             return RedirectToAction(nameof(Index));
         }
@@ -550,17 +508,16 @@ namespace Advanced_Pet_Grooming.Controllers
 
                 _context.PetPhotos.RemoveRange(pet.PetPhotos);
             }
-
             // Delete pet
             _context.Pets.Remove(pet);
 
             await _context.SaveChangesAsync();
 
+            TempData.Remove("ErrorMessage");
             TempData["SuccessMessage"] = "Pet deleted successfully!";
 
             return RedirectToAction(nameof(Index));
         }
-
 
         // POST: Pet/UploadPhoto
         [HttpPost]
@@ -574,7 +531,6 @@ namespace Advanced_Pet_Grooming.Controllers
                 return Forbid();
             }
 
-            // Check whether this pet belongs to the logged-in Customer
             var pet = await GetCustomerPet(id);
 
             if (pet == null)
@@ -585,6 +541,7 @@ namespace Advanced_Pet_Grooming.Controllers
             // Check whether photos were selected
             if (photos == null || !photos.Any(p => p.Length > 0))
             {
+                TempData.Remove("SuccessMessage");
                 TempData["ErrorMessage"] = "Please select at least one photo.";
                 return RedirectToAction(nameof(Edit), new { id });
             }
@@ -592,10 +549,11 @@ namespace Advanced_Pet_Grooming.Controllers
             // Validate photos
             if (!ValidatePhotos(photos))
             {
+                TempData.Remove("SuccessMessage");
                 TempData["ErrorMessage"] =
                     "Only JPG, JPEG, PNG and WEBP images up to 5MB each are allowed.";
 
-                return RedirectToAction(nameof(Details), new { id });
+                return RedirectToAction(nameof(Edit), new { id });
             }
 
             // Save new photos
@@ -607,11 +565,11 @@ namespace Advanced_Pet_Grooming.Controllers
                 await _context.SaveChangesAsync();
             }
 
+            TempData.Remove("ErrorMessage");
             TempData["SuccessMessage"] = "Pet photos uploaded successfully!";
 
             return RedirectToAction(nameof(Details), new { id });
         }
-
 
         // POST: Pet/DeletePhoto
         [HttpPost]
@@ -648,12 +606,10 @@ namespace Advanced_Pet_Grooming.Controllers
 
             DeletePhotoFile(photo.PhotoPath);
 
+            TempData.Remove("ErrorMessage");
             TempData["SuccessMessage"] = "Photo deleted successfully!";
 
             return RedirectToAction(nameof(Details), new { id });
         }
-
-
     }
-
 }

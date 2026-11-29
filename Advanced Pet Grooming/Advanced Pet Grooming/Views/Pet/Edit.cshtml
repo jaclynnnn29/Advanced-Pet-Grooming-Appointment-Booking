@@ -14,8 +14,19 @@
         </p>
     </div>
 
+    <!-- TempData Alerts -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+    }
+    else if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+    }
+
     <!-- Main Pet Edit Form -->
-    <form asp-action="Edit"
+    <form id="editPetForm"
+          asp-action="Edit"
           asp-controller="Pet"
           asp-route-id="@Model.pet_id"
           method="post">
@@ -333,7 +344,7 @@
             Cancel
         </a>
 
-        <button type="submit" class="btn btn-primary">
+        <button type="submit" form="editPetForm" class="btn btn-primary">
             Save Changes
         </button>
 
