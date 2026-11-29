@@ -3,56 +3,324 @@
     ViewData["Title"] = "Announcements";
 }
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h1 style="color: #52321D; font-weight: 700;">Announcements</h1>
+<style>
+    :root {
+        --pg-teal: #1B9AAA;
+        --pg-teal-dark: #15808E;
+        --pg-yellow: #F5C76B;
+        --pg-yellow-dark: #E8B551;
+        --pg-brown: #543927;
+        --pg-cream: #F7F4EB;
+        --pg-white: #FFFFFF;
+    }
+
+    .announcement-wrapper {
+        max-width: 1050px;
+        margin: 0 auto;
+        padding: 2.5rem 1rem 4rem;
+    }
+
+    /* Header matching Home Page */
+    .announcement-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1.75rem;
+    }
+
+    .announcement-title-group {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+    }
+
+    .announcement-title {
+        color: var(--pg-brown);
+        font-weight: 800;
+        font-size: 2.15rem;
+        margin: 0;
+    }
+
+    /* Pill Buttons using Theme Palette */
+    .btn-pg-teal {
+        background-color: var(--pg-teal);
+        color: var(--pg-white) !important;
+        border: 2px solid var(--pg-teal);
+        border-radius: 50px;
+        padding: 0.5rem 1.4rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        transition: all 0.2s ease;
+    }
+
+        .btn-pg-teal:hover {
+            background-color: var(--pg-teal-dark);
+            border-color: var(--pg-teal-dark);
+        }
+
+    .btn-pg-outline {
+        background-color: var(--pg-white);
+        color: var(--pg-brown) !important;
+        border: 1.5px solid var(--pg-brown);
+        border-radius: 50px;
+        padding: 0.5rem 1.35rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        transition: all 0.2s ease;
+    }
+
+        .btn-pg-outline:hover {
+            background-color: var(--pg-brown);
+            color: var(--pg-white) !important;
+        }
+
+    .btn-pg-gold-sm {
+        background-color: var(--pg-yellow);
+        color: var(--pg-brown) !important;
+        border: none;
+        border-radius: 50px;
+        padding: 0.38rem 1.05rem;
+        font-weight: 700;
+        font-size: 0.85rem;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        transition: all 0.2s ease;
+    }
+
+        .btn-pg-gold-sm:hover {
+            background-color: var(--pg-yellow-dark);
+        }
+
+    .btn-pg-danger-sm {
+        background-color: var(--pg-white);
+        color: var(--pg-brown) !important;
+        border: 1.5px solid var(--pg-brown);
+        border-radius: 50px;
+        padding: 0.34rem 1.05rem;
+        font-weight: 600;
+        font-size: 0.85rem;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        transition: all 0.2s ease;
+    }
+
+        .btn-pg-danger-sm:hover {
+            background-color: var(--pg-brown);
+            color: var(--pg-white) !important;
+        }
+
+    /* Rounded Filter Card */
+    .pg-filter-card {
+        background: var(--pg-white);
+        border-radius: 22px;
+        box-shadow: 0 8px 24px rgba(84, 57, 39, 0.08);
+        padding: 1.35rem 1.5rem;
+        margin-bottom: 2rem;
+        border: none;
+    }
+
+    .pg-filter-label {
+        color: var(--pg-brown);
+        font-weight: 700;
+        font-size: 0.85rem;
+        margin-bottom: 0.35rem;
+    }
+
+    .pg-cream-input {
+        background-color: var(--pg-cream) !important;
+        border: 1px solid #E5DEC9 !important;
+        border-radius: 12px !important;
+        color: var(--pg-brown) !important;
+        padding: 0.55rem 0.95rem;
+    }
+
+    /* Fix dropdown arrow overlapping text & give comfortable width */
+    .pg-cream-select {
+        background-color: var(--pg-cream) !important;
+        border: 1px solid #E5DEC9 !important;
+        border-radius: 12px !important;
+        color: var(--pg-brown) !important;
+        padding: 0.55rem 2.5rem 0.55rem 0.95rem !important;
+        min-width: 155px;
+    }
+
+        .pg-cream-input:focus,
+        .pg-cream-select:focus {
+            box-shadow: 0 0 0 0.2rem rgba(27, 154, 170, 0.2) !important;
+            border-color: var(--pg-teal) !important;
+        }
+
+    /* Announcement Post Card */
+    .pg-post-card {
+        background: var(--pg-white);
+        border-radius: 24px;
+        box-shadow: 0 10px 28px rgba(84, 57, 39, 0.09);
+        padding: 1.75rem 2rem;
+        margin-bottom: 1.75rem;
+        border-left: 6px solid var(--pg-yellow);
+        transition: transform 0.2s ease;
+    }
+
+        .pg-post-card:hover {
+            transform: translateY(-2px);
+        }
+
+    .pg-post-title {
+        color: var(--pg-brown);
+        font-weight: 800;
+        font-size: 1.45rem;
+        margin: 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem;
+    }
+
+    .pg-badge-active {
+        background-color: var(--pg-teal);
+        color: var(--pg-white);
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 0.35rem 0.9rem;
+        border-radius: 50px;
+    }
+
+    .pg-badge-scheduled {
+        background-color: var(--pg-yellow);
+        color: var(--pg-brown);
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 0.35rem 0.9rem;
+        border-radius: 50px;
+    }
+
+    .pg-badge-expired {
+        background-color: var(--pg-brown);
+        color: var(--pg-white);
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 0.35rem 0.9rem;
+        border-radius: 50px;
+    }
+
+    .pg-badge-default {
+        background-color: var(--pg-cream);
+        color: var(--pg-brown);
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 0.35rem 0.9rem;
+        border-radius: 50px;
+    }
+
+    .pg-post-date {
+        display: inline-block;
+        background-color: var(--pg-cream);
+        color: var(--pg-brown);
+        font-size: 0.82rem;
+        font-weight: 600;
+        padding: 0.25rem 0.8rem;
+        border-radius: 50px;
+        margin-top: 0.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .pg-post-body {
+        color: var(--pg-brown);
+        line-height: 1.65;
+        font-size: 0.96rem;
+        white-space: pre-line;
+    }
+
+    .pg-post-image {
+        border-radius: 18px;
+        max-height: 360px;
+        width: auto;
+        max-width: 100%;
+        object-fit: cover;
+        margin-top: 1rem;
+        box-shadow: 0 6px 18px rgba(84, 57, 39, 0.1);
+    }
+
+    .pg-empty-card {
+        background: var(--pg-white);
+        border-radius: 24px;
+        box-shadow: 0 8px 24px rgba(84, 57, 39, 0.08);
+        padding: 3rem 1.5rem;
+        text-align: center;
+        color: var(--pg-brown);
+        font-weight: 600;
+    }
+</style>
+
+<div class="announcement-wrapper">
+
+    <!-- Header with Decorative Paw Prints -->
+    <div class="announcement-header">
+        <div class="announcement-title-group">
+            <h1 class="announcement-title">Announcements</h1>
+            <img src="~/images/Brown_Paw_2.png" alt="" style="width: 28px; transform: rotate(15deg);" />
+            <img src="~/images/Blue_Paw_2.png" alt="" style="width: 22px; transform: rotate(24deg); margin-top: 12px;" />
+        </div>
 
         @if (ViewBag.IsAdmin == true)
         {
             <a asp-controller="Announcements"
                asp-action="Create"
-               class="btn-teal-pill">
+               class="btn-pg-teal">
                 + Post New Announcement
             </a>
         }
     </div>
 
+    <!-- Alert Banners -->
     @if (TempData["SuccessMessage"] != null)
     {
-        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+        <div class="alert alert-success rounded-4">@TempData["SuccessMessage"]</div>
     }
 
     @if (TempData["ErrorMessage"] != null)
     {
-        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+        <div class="alert alert-danger rounded-4">@TempData["ErrorMessage"]</div>
     }
 
     @if (ViewBag.Notice != null)
     {
-        <div class="alert alert-info">
+        <div class="alert alert-info rounded-4">
             @ViewBag.Notice
         </div>
     }
 
+    <!-- Rounded Filter Card -->
     <form asp-controller="Announcements"
           asp-action="Index"
           method="get"
-          class="card card-body bg-light border-0 shadow-sm mb-4">
-        <div class="row g-2 align-items-end">
-            <!-- Keyword Search (takes the remaining space) -->
+          class="pg-filter-card">
+        <div class="row g-3 align-items-end">
+            <!-- Keyword Search -->
             <div class="col-md">
-                <label class="form-label small text-muted mb-1">Keyword</label>
+                <label class="pg-filter-label">Keyword</label>
                 <input type="text"
                        name="searchKeyword"
                        value="@ViewBag.SearchKeyword"
-                       class="form-control"
+                       class="form-control pg-cream-input"
                        placeholder="Search announcements..." />
             </div>
 
-            <!-- Compact Time Period Filter -->
+            <!-- Time Period Filter -->
             <div class="col-md-auto">
-                <label class="form-label small text-muted mb-1">Time Period</label>
-                <select name="timeFilter" class="form-select w-auto">
+                <label class="pg-filter-label">Time Period</label>
+                <select name="timeFilter" class="form-select pg-cream-select">
                     <option value="">All Time</option>
                     <option value="Today" selected="@(ViewBag.TimeFilter == "Today")">Active Today</option>
                     <option value="ThisWeek" selected="@(ViewBag.TimeFilter == "ThisWeek")">Next 7 Days</option>
@@ -65,10 +333,10 @@
                 </select>
             </div>
 
-            <!-- Compact Sort By -->
+            <!-- Sort By -->
             <div class="col-md-auto">
-                <label class="form-label small text-muted mb-1">Sort By</label>
-                <select name="sortBy" class="form-select w-auto">
+                <label class="pg-filter-label">Sort By</label>
+                <select name="sortBy" class="form-select pg-cream-select">
                     <option value="newest" selected="@(string.IsNullOrEmpty(ViewBag.SortBy) || ViewBag.SortBy == "newest")">Newest First</option>
                     <option value="oldest" selected="@(ViewBag.SortBy == "oldest")">Oldest First</option>
                     <option value="title_asc" selected="@(ViewBag.SortBy == "title_asc")">Title (A–Z)</option>
@@ -76,86 +344,86 @@
                 </select>
             </div>
 
-            <!-- Filter & Reset Buttons -->
+            <!-- Pill Filter & Reset Buttons -->
             <div class="col-md-auto d-flex gap-2">
-                <button type="submit" class="btn btn-primary">Filter</button>
+                <button type="submit" class="btn-pg-teal">Filter</button>
                 <a asp-controller="Announcements"
                    asp-action="Index"
-                   class="btn btn-outline-secondary">
+                   class="btn-pg-outline">
                     Reset
                 </a>
             </div>
         </div>
     </form>
 
+    <!-- Announcement Posts -->
     @if (Model.Any())
     {
         foreach (var announcement in Model)
         {
-            <div class="card shadow-sm border-0 mb-3">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div>
-                            <h2 class="h4 mb-1" style="color: #52321D;">
-                                @announcement.Title
-                                @if (ViewBag.IsAdmin == true)
+            <div class="pg-post-card">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <div>
+                        <h2 class="pg-post-title">
+                            @announcement.Title
+                            @if (ViewBag.IsAdmin == true)
+                            {
+                                string badgeClass = announcement.Status switch
                                 {
-                                    string badgeClass = announcement.Status switch
-                                    {
-                                        "Active" => "bg-success",
-                                        "Scheduled" => "bg-info text-dark",
-                                        "Expired" => "bg-danger",
-                                        _ => "bg-secondary"
-                                    };
-                                    <span class="badge @badgeClass ms-2 fs-6">@announcement.Status</span>
-                                }
-                            </h2>
+                                    "Active" => "pg-badge-active",
+                                    "Scheduled" => "pg-badge-scheduled",
+                                    "Expired" => "pg-badge-expired",
+                                    _ => "pg-badge-default"
+                                };
+                                <span class="@badgeClass">@announcement.Status</span>
+                            }
+                        </h2>
 
-                            <p class="text-muted mb-2">
-                                Publish Date: @announcement.StartDate.ToString("yyyy-MM-dd") to @announcement.EndDate.ToString("yyyy-MM-dd")
-                            </p>
+                        <div class="pg-post-date">
+                            Publish Date: @announcement.StartDate.ToString("yyyy-MM-dd") to @announcement.EndDate.ToString("yyyy-MM-dd")
                         </div>
-
-                        @if (ViewBag.IsAdmin == true)
-                        {
-                            <div class="d-flex gap-2">
-                                <a asp-controller="Announcements"
-                                   asp-action="Edit"
-                                   asp-route-id="@announcement.AnnouncementId"
-                                   class="btn btn-sm btn-warning">
-                                    Edit
-                                </a>
-
-                                <form asp-controller="Announcements"
-                                      asp-action="Delete"
-                                      asp-route-id="@announcement.AnnouncementId"
-                                      method="post"
-                                      class="d-inline"
-                                      onsubmit="return confirm('Delete this announcement?');">
-                                    @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-sm btn-danger">
-                                        Delete
-                                    </button>
-                                </form>
-                            </div>
-                        }
                     </div>
 
-                    <p style="white-space: pre-line;">@announcement.Description</p>
-
-                    @if (!string.IsNullOrEmpty(announcement.ImagePath))
+                    @if (ViewBag.IsAdmin == true)
                     {
-                        <img src="@announcement.ImagePath"
-                             alt="@announcement.Title"
-                             class="img-fluid rounded mt-2"
-                             style="max-height: 360px; object-fit: cover;" />
+                        <div class="d-flex gap-2">
+                            <a asp-controller="Announcements"
+                               asp-action="Edit"
+                               asp-route-id="@announcement.AnnouncementId"
+                               class="btn-pg-gold-sm">
+                                Edit
+                            </a>
+
+                            <form asp-controller="Announcements"
+                                  asp-action="Delete"
+                                  asp-route-id="@announcement.AnnouncementId"
+                                  method="post"
+                                  class="d-inline"
+                                  onsubmit="return confirm('Delete this announcement?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn-pg-danger-sm">
+                                    Delete
+                                </button>
+                            </form>
+                        </div>
                     }
                 </div>
+
+                <p class="pg-post-body">@announcement.Description</p>
+
+                @if (!string.IsNullOrEmpty(announcement.ImagePath))
+                {
+                    <img src="@announcement.ImagePath"
+                         alt="@announcement.Title"
+                         class="pg-post-image" />
+                }
             </div>
         }
     }
     else if (ViewBag.Notice == null)
     {
-        <p>No announcements found.</p>
+        <div class="pg-empty-card">
+            No announcements found.
+        </div>
     }
 </div>
