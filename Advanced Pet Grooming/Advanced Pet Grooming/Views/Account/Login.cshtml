@@ -2,57 +2,304 @@
     ViewData["Title"] = "Login";
 }
 
-<div class="row justify-content-center mt-4">
-    <div class="col-md-4">
-        <div class="card shadow-sm p-4">
-            <h3 class="mb-3 text-center">Login</h3>
+<style>
+    :root {
+        --pg-teal: #1B9AAA;
+        --pg-teal-dark: #15808E;
+        --pg-yellow: #F5C76B;
+        --pg-yellow-dark: #E8B551;
+        --pg-brown: #543927;
+        --pg-cream: #F7F4EB;
+        --pg-white: #FFFFFF;
+    }
 
-            @if (TempData["Success"] != null)
-            {
-                <div class="alert alert-success">@TempData["Success"]</div>
-            }
-            @if (ViewBag.Error != null)
-            {
-                <div class="alert alert-danger">@ViewBag.Error</div>
-            }
+    .pg-login-wrapper {
+        max-width: 960px;
+        margin: 2.5rem auto 4rem;
+        padding: 0 1rem;
+    }
 
-            <form asp-action="Login" method="post">
-                <div class="mb-3">
-                    <label class="form-label">Email</label>
-                    <input name="email" type="email" class="form-control" required />
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Password</label>
-                    <input name="password" type="password" class="form-control" required />
-                </div>
-                <div class="mb-3">
-                    <a asp-controller="Account"
-                       asp-action="ForgotPassword">
-                        Forgot password?
-                    </a>
-                </div>
-                <!-- CAPTCHA -->
-                <div class="mb-3">
-                    <label class="form-label">
-                        Please enter the correct characters below
-                    </label>
+    .pg-login-card {
+        background: var(--pg-white);
+        border-radius: 28px;
+        box-shadow: 0 12px 34px rgba(84, 57, 39, 0.1);
+        overflow: hidden;
+        border-top: 6px solid var(--pg-yellow);
+    }
 
-                    <div class="captcha-box mb-2">
-                        @ViewBag.CaptchaCode
+    /* Left Welcome Side (Matches Home Page Hero) */
+    .pg-login-welcome {
+        background-color: var(--pg-cream);
+        padding: 3rem 2.5rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        position: relative;
+        height: 100%;
+    }
+
+    .pg-brand-title {
+        color: var(--pg-brown);
+        font-weight: 900;
+        font-size: 2rem;
+        line-height: 1.1;
+        margin: 0;
+    }
+
+    .pg-brand-tagline {
+        color: var(--pg-teal);
+        font-weight: 800;
+        font-size: 0.72rem;
+        letter-spacing: 0.14rem;
+        text-transform: uppercase;
+        margin-bottom: 1.5rem;
+    }
+
+    .pg-welcome-heading {
+        font-size: 1.85rem;
+        font-weight: 800;
+        line-height: 1.2;
+        margin-bottom: 0.85rem;
+    }
+
+    .pg-welcome-yellow {
+        color: var(--pg-yellow-dark);
+        display: block;
+    }
+
+    .pg-welcome-brown {
+        color: var(--pg-brown);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    .pg-welcome-subtext {
+        color: #6E5849;
+        font-size: 0.95rem;
+        line-height: 1.65;
+        margin-bottom: 0;
+    }
+
+    .pg-welcome-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        background-color: var(--pg-white);
+        color: var(--pg-brown);
+        font-weight: 700;
+        font-size: 0.85rem;
+        padding: 0.5rem 1.1rem;
+        border-radius: 50px;
+        box-shadow: 0 4px 12px rgba(84, 57, 39, 0.06);
+        width: fit-content;
+    }
+
+    /* Right Form Side */
+    .pg-login-form-area {
+        padding: 2.75rem 2.75rem;
+        background-color: var(--pg-white);
+    }
+
+    .pg-login-title {
+        color: var(--pg-brown);
+        font-weight: 800;
+        font-size: 1.85rem;
+        margin-bottom: 0.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+    }
+
+    .pg-login-subtitle {
+        color: #8C7A6B;
+        font-size: 0.9rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .pg-form-label {
+        color: var(--pg-brown);
+        font-weight: 700;
+        font-size: 0.9rem;
+        margin-bottom: 0.4rem;
+    }
+
+    .pg-cream-input {
+        background-color: var(--pg-cream) !important;
+        border: 1px solid #E5DEC9 !important;
+        border-radius: 12px !important;
+        color: var(--pg-brown) !important;
+        padding: 0.62rem 0.95rem;
+    }
+
+        .pg-cream-input:focus {
+            box-shadow: 0 0 0 0.2rem rgba(27, 154, 170, 0.2) !important;
+            border-color: var(--pg-teal) !important;
+        }
+
+    /* Styled CAPTCHA Display Box for @ViewBag.CaptchaCode */
+    .captcha-box {
+        background-color: var(--pg-cream);
+        border: 1.5px dashed #D8CEB8;
+        border-radius: 14px;
+        padding: 0.55rem 1.35rem;
+        display: inline-block;
+        font-family: 'Courier New', Courier, monospace;
+        font-size: 1.45rem;
+        font-weight: 800;
+        letter-spacing: 0.35rem;
+        color: var(--pg-brown);
+        user-select: none;
+    }
+
+    .pg-link-teal {
+        color: var(--pg-teal);
+        font-weight: 700;
+        font-size: 0.88rem;
+        text-decoration: none;
+        transition: color 0.2s ease;
+    }
+
+        .pg-link-teal:hover {
+            color: var(--pg-teal-dark);
+            text-decoration: underline;
+        }
+
+    .pg-link-brown {
+        color: var(--pg-brown);
+        font-weight: 700;
+        font-size: 0.9rem;
+        text-decoration: none;
+    }
+
+        .pg-link-brown span {
+            color: var(--pg-teal);
+            text-decoration: underline;
+        }
+
+    .btn-pg-teal-block {
+        background-color: var(--pg-teal);
+        color: var(--pg-white) !important;
+        border: 2px solid var(--pg-teal);
+        border-radius: 50px;
+        padding: 0.65rem 1.75rem;
+        font-weight: 700;
+        font-size: 1rem;
+        width: 100%;
+        transition: all 0.2s ease;
+    }
+
+        .btn-pg-teal-block:hover {
+            background-color: var(--pg-teal-dark);
+            border-color: var(--pg-teal-dark);
+        }
+</style>
+
+<div class="pg-login-wrapper">
+    <div class="pg-login-card">
+        <div class="row g-0">
+
+            <!-- Left Column: Brand & Tagline Panel -->
+            <div class="col-md-5">
+                <div class="pg-login-welcome">
+                    <div class="mb-2">
+                        <h2 class="pg-brand-title">PickAGroom</h2>
+                        <div class="pg-brand-tagline">PET GROOMING SERVICES</div>
                     </div>
 
-                    <input name="captchaAnswer"
-                           class="form-control"
-                           type="text"
-                           autocomplete="off"
-                           placeholder="Enter CAPTCHA"
-                           required />
+                    <h3 class="pg-welcome-heading">
+                        <span class="pg-welcome-yellow">Happy Pets,</span>
+                        <span class="pg-welcome-brown">
+                            Happy Owners!
+                            <img src="~/images/Brown_Paw_2.png" alt="" style="width: 24px; transform: rotate(18deg);" />
+                        </span>
+                    </h3>
+
+                    <p class="pg-welcome-subtext">
+                        A little care, a lot of love. Give your furry friends the grooming experience they deserve.
+                    </p>
                 </div>
-                <button type="submit" class="btn btn-success w-100">Login</button>
-            </form>
-            <div class="mt-3 text-center">
-                <a asp-action="Register">New Customer? Register here</a>
             </div>
+
+            <!-- Right Column: Login Form -->
+            <div class="col-md-7">
+                <div class="pg-login-form-area">
+                    <h1 class="pg-login-title">
+                        Welcome Back !!! 🐱🐶
+                        <img src="~/images/Blue_Paw_2.png" alt="" style="width: 22px; transform: rotate(15deg);" />
+                    </h1>
+                    <p class="pg-login-subtitle">Login to your PickAGroom Account.</p>
+
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success rounded-4 small">@TempData["Success"]</div>
+                    }
+                    @if (ViewBag.Error != null)
+                    {
+                        <div class="alert alert-danger rounded-4 small">@ViewBag.Error</div>
+                    }
+
+                    <form asp-action="Login" method="post">
+                        <!-- Email -->
+                        <div class="mb-3">
+                            <label class="pg-form-label">Email</label>
+                            <input name="email"
+                                   type="email"
+                                   class="form-control pg-cream-input"
+                                   placeholder="Enter your email"
+                                   required />
+                        </div>
+
+                        <!-- Password + Forgot Password -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <label class="pg-form-label mb-0">Password</label>
+                                <a asp-controller="Account"
+                                   asp-action="ForgotPassword"
+                                   class="pg-link-teal">
+                                    Forgot password?
+                                </a>
+                            </div>
+                            <input name="password"
+                                   type="password"
+                                   class="form-control pg-cream-input mt-1"
+                                   placeholder="Enter your password"
+                                   required />
+                        </div>
+
+                        <!-- CAPTCHA -->
+                        <div class="mb-4">
+                            <label class="pg-form-label d-block">
+                                Security Verification
+                            </label>
+
+                            <div class="captcha-box mb-2">
+                                @ViewBag.CaptchaCode
+                            </div>
+
+                            <input name="captchaAnswer"
+                                   class="form-control pg-cream-input"
+                                   type="text"
+                                   autocomplete="off"
+                                   placeholder="Enter CAPTCHA"
+                                   required />
+                        </div>
+
+                        <!-- Teal Pill Submit Button -->
+                        <button type="submit" class="btn-pg-teal-block mb-3">
+                            Login
+                        </button>
+
+                        <!-- Register Link -->
+                        <div class="text-center">
+                            <a asp-action="Register" class="pg-link-brown">
+                                Dont have an account? <span>Register here</span>
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
         </div>
     </div>
 </div>
