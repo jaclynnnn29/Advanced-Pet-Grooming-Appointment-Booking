@@ -11,14 +11,21 @@
     .profile-page-wrapper {
         position: relative;
         min-height: calc(100vh - 140px);
-        padding: 2.5rem 1rem 4rem;
+        padding: 3rem 1rem 4.5rem;
         overflow-x: hidden;
+    }
+
+    .profile-stage {
+        position: relative;
+        max-width: 560px;
+        margin: 0 auto;
+        z-index: 2;
     }
 
     .profile-title {
         color: #4A2E1B;
         font-weight: 800;
-        font-size: 2.1rem;
+        font-size: 2.15rem;
         text-align: center;
         margin-bottom: 3.8rem;
         position: relative;
@@ -27,8 +34,6 @@
 
     .profile-card {
         position: relative;
-        max-width: 560px;
-        margin: 0 auto;
         background: #FFFFFF;
         border-radius: 26px;
         box-shadow: 0 10px 30px rgba(74, 46, 27, 0.12);
@@ -125,114 +130,125 @@
             color: #FFFFFF;
         }
 
-    .paw-decor {
+    /* Scattered Paw Prints */
+    .paw-img {
         position: absolute;
         pointer-events: none;
+        user-select: none;
         z-index: 1;
-        opacity: 0.9;
+    }
+
+    /* Flanking Dog (Left) and Cat (Right) */
+    .deco-dog-left {
+        position: absolute;
+        bottom: -8px;
+        left: -175px;
+        width: 190px;
+        pointer-events: none;
+        user-select: none;
+        z-index: 3;
+    }
+
+    .deco-cat-right {
+        position: absolute;
+        bottom: -6px;
+        right: -175px;
+        width: 185px;
+        pointer-events: none;
+        user-select: none;
+        z-index: 3;
     }
 </style>
 
 <div class="profile-page-wrapper">
+    <div class="profile-stage">
 
-    <!-- Decorative Paw Prints Around Heading -->
-    <svg class="paw-decor d-none d-md-block" style="top: 68px; left: 32%; width: 32px; transform: rotate(-18deg);" viewBox="0 0 64 64" fill="#6E5D4F">
-        <ellipse cx="32" cy="42" rx="13" ry="10" />
-        <circle cx="17" cy="27" r="5" />
-        <circle cx="26" cy="20" r="5" />
-        <circle cx="38" cy="20" r="5" />
-        <circle cx="47" cy="27" r="5" />
-    </svg>
-    <svg class="paw-decor d-none d-md-block" style="top: 86px; left: 29%; width: 26px; transform: rotate(-25deg);" viewBox="0 0 64 64" fill="#6E5D4F">
-        <ellipse cx="32" cy="42" rx="13" ry="10" />
-        <circle cx="17" cy="27" r="5" />
-        <circle cx="26" cy="20" r="5" />
-        <circle cx="38" cy="20" r="5" />
-        <circle cx="47" cy="27" r="5" />
-    </svg>
-    <svg class="paw-decor d-none d-md-block" style="top: 28px; left: 57%; width: 36px; transform: rotate(22deg);" viewBox="0 0 64 64" fill="#5C3A21">
-        <ellipse cx="32" cy="42" rx="13" ry="10" />
-        <circle cx="17" cy="27" r="5" />
-        <circle cx="26" cy="20" r="5" />
-        <circle cx="38" cy="20" r="5" />
-        <circle cx="47" cy="27" r="5" />
-    </svg>
-    <svg class="paw-decor d-none d-md-block" style="top: 60px; left: 61%; width: 34px; transform: rotate(15deg);" viewBox="0 0 64 64" fill="#5C3A21">
-        <ellipse cx="32" cy="42" rx="13" ry="10" />
-        <circle cx="17" cy="27" r="5" />
-        <circle cx="26" cy="20" r="5" />
-        <circle cx="38" cy="20" r="5" />
-        <circle cx="47" cy="27" r="5" />
-    </svg>
-    <svg class="paw-decor d-none d-md-block" style="top: 44px; left: 65%; width: 30px; transform: rotate(28deg);" viewBox="0 0 64 64" fill="#1E8E93">
-        <ellipse cx="32" cy="42" rx="13" ry="10" />
-        <circle cx="17" cy="27" r="5" />
-        <circle cx="26" cy="20" r="5" />
-        <circle cx="38" cy="20" r="5" />
-        <circle cx="47" cy="27" r="5" />
-    </svg>
-    <svg class="paw-decor d-none d-md-block" style="top: 82px; left: 67%; width: 28px; transform: rotate(20deg);" viewBox="0 0 64 64" fill="#1E8E93">
-        <ellipse cx="32" cy="42" rx="13" ry="10" />
-        <circle cx="17" cy="27" r="5" />
-        <circle cx="26" cy="20" r="5" />
-        <circle cx="38" cy="20" r="5" />
-        <circle cx="47" cy="27" r="5" />
-    </svg>
+        <!-- Left-Side Arc of Paw Prints -->
+        <img src="~/images/Brown_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 8px; left: -65px; transform: rotate(-18deg);" />
+        <img src="~/images/Yellow_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 28px; top: -10px; left: 45px; transform: rotate(-10deg);" />
+        <img src="~/images/Yellow_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 28px; top: 68px; left: 4px; transform: rotate(-22deg);" />
+        <img src="~/images/Blue_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 48px; left: 108px; transform: rotate(-14deg);" />
 
-    <!-- Page Heading Outside Card -->
-    <h1 class="profile-title">My Profile</h1>
+        <!-- Right-Side Arc of Paw Prints -->
+        <img src="~/images/Blue_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 42px; right: 108px; transform: rotate(15deg);" />
+        <img src="~/images/Cream_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: -14px; right: 42px; transform: rotate(12deg);" />
+        <img src="~/images/Yellow_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 28px; top: 64px; right: 2px; transform: rotate(24deg);" />
+        <img src="~/images/Brown_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 4px; right: -65px; transform: rotate(20deg);" />
 
-    @if (TempData["SuccessMessage"] != null)
-    {
-        <div class="alert alert-success mx-auto mb-5" style="max-width: 560px;">
-            @TempData["SuccessMessage"]
+        <!-- Page Heading Outside Card -->
+        <h1 class="profile-title">My Profile</h1>
+
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success mb-5">
+                @TempData["SuccessMessage"]
+            </div>
+        }
+
+        <!-- Dog Sitting on Bottom-Left -->
+        <img src="~/images/Logo_Dog.png"
+             alt=""
+             class="deco-dog-left d-none d-md-block" />
+
+        <!-- Rounded Profile Card -->
+        <div class="profile-card">
+
+            <!-- Overlapping Circular Avatar -->
+            <img src="@profilePhoto"
+                 alt="Profile Picture"
+                 class="profile-avatar-overlap" />
+
+            <!-- Customer Information -->
+            <div class="mb-3">
+                <div class="profile-label">Full Name</div>
+                <div class="profile-field-box">@Model.name</div>
+            </div>
+
+            <div class="mb-3">
+                <div class="profile-label">Email Address</div>
+                <div class="profile-field-box">@Model.email</div>
+            </div>
+
+            <div class="mb-2">
+                <div class="profile-label">Phone Number</div>
+                <div class="profile-field-box">@Model.phone_no</div>
+            </div>
+
+            <!-- Edit, Change Password & Delete Buttons -->
+            <div class="profile-btn-group">
+                <a asp-controller="CustomerProfile"
+                   asp-action="Edit"
+                   class="btn-pill-teal">
+                    Edit Profile
+                </a>
+
+                <a asp-controller="CustomerProfile"
+                   asp-action="ChangePassword"
+                   class="btn-pill-gold">
+                    Change<br />Password
+                </a>
+
+                <a asp-controller="CustomerProfile"
+                   asp-action="Delete"
+                   class="btn-pill-outline-brown">
+                    Delete Account
+                </a>
+            </div>
+
         </div>
-    }
 
-    <!-- Rounded Profile Card -->
-    <div class="profile-card">
-
-        <!-- Overlapping Circular Avatar -->
-        <img src="@profilePhoto"
-             alt="Profile Picture"
-             class="profile-avatar-overlap" />
-
-        <!-- Customer Information -->
-        <div class="mb-3">
-            <div class="profile-label">Full Name</div>
-            <div class="profile-field-box">@Model.name</div>
-        </div>
-
-        <div class="mb-3">
-            <div class="profile-label">Email Address</div>
-            <div class="profile-field-box">@Model.email</div>
-        </div>
-
-        <div class="mb-2">
-            <div class="profile-label">Phone Number</div>
-            <div class="profile-field-box">@Model.phone_no</div>
-        </div>
-
-        <!-- Edit, Change Password & Delete Buttons -->
-        <div class="profile-btn-group">
-            <a asp-controller="CustomerProfile"
-               asp-action="Edit"
-               class="btn-pill-teal">
-                Edit Profile
-            </a>
-
-            <a asp-controller="CustomerProfile"
-               asp-action="ChangePassword"
-               class="btn-pill-gold">
-                Change<br />Password
-            </a>
-
-            <a asp-controller="CustomerProfile"
-               asp-action="Delete"
-               class="btn-pill-outline-brown">
-                Delete Account
-            </a>
-        </div>
+        <!-- Cat Sitting on Bottom-Right -->
+        <img src="~/images/Logo_Cat.png"
+             alt=""
+             class="deco-cat-right d-none d-md-block" />
 
     </div>
 </div>
