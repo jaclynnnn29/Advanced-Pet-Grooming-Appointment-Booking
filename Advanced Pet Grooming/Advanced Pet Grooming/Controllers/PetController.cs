@@ -646,7 +646,6 @@ namespace Advanced_Pet_Grooming.Controllers
             _context.PetPhotos.Remove(photo);
             await _context.SaveChangesAsync();
 
-            // Delete photo from wwwroot/uploads/pets
             DeletePhotoFile(photo.PhotoPath);
 
             TempData["SuccessMessage"] = "Photo deleted successfully!";
