@@ -166,6 +166,91 @@ namespace Advanced_Pet_Grooming.Controllers
             return RedirectToAction("Index");
         }
 
+        // GET: Change Password
+        [HttpGet]
+        public IActionResult ChangePassword()
+        {
+            int? customerId = HttpContext.Session.GetInt32("UserId");
+
+            if (customerId == null ||
+                HttpContext.Session.GetString("UserRole") != "Customer")
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            var customer = _context.Customers
+                .FirstOrDefault(c => c.customer_id == customerId);
+
+            if (customer == null || customer.account_status != "Active")
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            return View();
+        }
+
+        // POST: Change Password
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ChangePassword(
+            string currentPassword,
+            string newPassword,
+            string confirmPassword)
+        {
+            int? customerId = HttpContext.Session.GetInt32("UserId");
+
+            if (customerId == null ||
+                HttpContext.Session.GetString("UserRole") != "Customer")
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            var customer = _context.Customers
+                .FirstOrDefault(c => c.customer_id == customerId);
+
+            if (customer == null || customer.account_status != "Active")
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            if (string.IsNullOrWhiteSpace(currentPassword) ||
+                string.IsNullOrWhiteSpace(newPassword) ||
+                string.IsNullOrWhiteSpace(confirmPassword))
+            {
+                ViewBag.Error = "All password fields are required.";
+                return View();
+            }
+
+            if (!BCrypt.Net.BCrypt.Verify(currentPassword, customer.password_hash))
+            {
+                ViewBag.Error = "Current password is incorrect.";
+                return View();
+            }
+
+            if (newPassword.Length < 6)
+            {
+                ViewBag.Error = "New password must be at least 6 characters long.";
+                return View();
+            }
+
+            if (newPassword != confirmPassword)
+            {
+                ViewBag.Error = "New password and confirm password do not match.";
+                return View();
+            }
+
+            if (currentPassword == newPassword)
+            {
+                ViewBag.Error = "New password cannot be the same as your current password.";
+                return View();
+            }
+
+            customer.password_hash = BCrypt.Net.BCrypt.HashPassword(newPassword);
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "Password changed successfully!";
+            return RedirectToAction("Index");
+        }
 
         // GET: Confirm Delete Account
         [HttpGet]
