@@ -1,0 +1,40 @@
+﻿@model Advanced_Pet_Grooming.Models.Staff
+
+@{
+    ViewData["Title"] = "Edit Profile";
+}
+
+<div class="container py-4" style="max-width: 560px;">
+    <div class="bg-white rounded-4 shadow-sm p-4">
+        <h3 class="fw-bold mb-3" style="color: #4A2E1B;">Edit Profile</h3>
+
+        @if (ViewBag.Error != null)
+        {
+            <div class="alert alert-danger">@ViewBag.Error</div>
+        }
+
+        <form asp-controller="Account" asp-action="EditStaffProfile" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="mb-3">
+                <label class="form-label fw-bold" style="color: #4A2E1B;">Full Name</label>
+                <input type="text" name="staff_name" value="@Model.staff_name" class="form-control" required />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold" style="color: #4A2E1B;">Email Address</label>
+                <input type="email" name="email" value="@Model.email" class="form-control" required />
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label fw-bold" style="color: #4A2E1B;">Phone Number</label>
+                <input type="text" name="phone_no" value="@Model.phone_no" class="form-control" required />
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary rounded-pill px-4">Save Changes</button>
+                <a asp-controller="Account" asp-action="Profile" class="btn btn-outline-secondary rounded-pill px-4">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>

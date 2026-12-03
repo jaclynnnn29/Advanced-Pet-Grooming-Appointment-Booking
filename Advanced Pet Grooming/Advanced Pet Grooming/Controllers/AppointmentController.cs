@@ -10,7 +10,6 @@ namespace Advanced_Pet_Grooming.Controllers
         private readonly ApplicationDbContext _context;
         private const int MaxBookingsPerSlot = 5;
 
-        // Adjust slot labels and 24-hour start times here whenever needed
         public static readonly List<(string Label, TimeSpan StartTime)> SlotSchedule = new()
         {
             ("10:00 AM - 12:00 PM", new TimeSpan(10, 0, 0)),
@@ -27,6 +26,13 @@ namespace Advanced_Pet_Grooming.Controllers
             _context = context;
         }
 
+        private IQueryable<Staff> GetActiveGroomersQuery()
+        {
+            return _context.Staffs
+                .Where(s => s.account_status == "Active" && s.role == "Groomer")
+                .OrderBy(s => s.staff_id);
+        }
+
         private bool IsSlotInPast(DateTime appointmentDate, string? timeSlot)
         {
             var now = DateTime.Now;
@@ -38,7 +44,6 @@ namespace Advanced_Pet_Grooming.Controllers
                 var matchedSlot = SlotSchedule.FirstOrDefault(s =>
                     string.Equals(s.Label, timeSlot, StringComparison.OrdinalIgnoreCase));
 
-                // Blocks slots that have already started OR start within the next 30 minutes
                 if (!string.IsNullOrEmpty(matchedSlot.Label) &&
                     now.TimeOfDay.Add(TimeSpan.FromMinutes(30)) >= matchedSlot.StartTime)
                 {
@@ -48,7 +53,6 @@ namespace Advanced_Pet_Grooming.Controllers
 
             return false;
         }
-   
 
         // ==========================================
         // DFD 3.3: VIEW APPOINTMENTS (Customer & Staff/Admin)
@@ -71,6 +75,12 @@ namespace Advanced_Pet_Grooming.Controllers
             if (role == "Customer")
             {
                 query = query.Where(a => a.customer_id == userId.Value);
+
+                // Customers do not filter by "Confirmed"
+                if (string.Equals(status, "Confirmed", StringComparison.OrdinalIgnoreCase))
+                {
+                    status = null;
+                }
             }
             else if (filterDate.HasValue)
             {
@@ -193,16 +203,6 @@ namespace Advanced_Pet_Grooming.Controllers
                 model.appointment_status = "Confirmed";
             }
 
-            if (model.staff_id == 0)
-            {
-                var defaultStaff = _context.Staffs
-                    .FirstOrDefault(s => s.account_status == "Active" && (s.role == "Groomer" || s.role == "Staff"));
-                if (defaultStaff != null)
-                {
-                    model.staff_id = defaultStaff.staff_id;
-                }
-            }
-
             if (model.customer_id == 0 || model.pet_id == 0 ||
                 string.IsNullOrWhiteSpace(model.time_slot) ||
                 string.IsNullOrWhiteSpace(model.service_package))
@@ -227,6 +227,39 @@ namespace Advanced_Pet_Grooming.Controllers
             if (activeCount >= MaxBookingsPerSlot)
             {
                 ViewBag.Error = $"The selected time slot ({model.time_slot}) is full (5/5 bookings). Please select another slot.";
+                ReloadCreateViewBags(role, userId.Value);
+                return View(model);
+            }
+
+            var activeGroomers = GetActiveGroomersQuery().ToList();
+            if (!activeGroomers.Any())
+            {
+                ViewBag.Error = "No active groomers are available in the system.";
+                ReloadCreateViewBags(role, userId.Value);
+                return View(model);
+            }
+
+            if (model.staff_id == 0)
+            {
+                // Count active appointments per groomer in this date + time slot so auto-assign spreads evenly
+                var slotCountsByGroomer = _context.Appointments
+                    .Where(a => a.appointment_date.Date == model.appointment_date.Date &&
+                                a.time_slot == model.time_slot &&
+                                a.appointment_status != "Cancelled")
+                    .GroupBy(a => a.staff_id)
+                    .Select(g => new { StaffId = g.Key, Count = g.Count() })
+                    .ToDictionary(x => x.StaffId, x => x.Count);
+
+                var selectedGroomer = activeGroomers
+                    .OrderBy(g => slotCountsByGroomer.TryGetValue(g.staff_id, out int count) ? count : 0)
+                    .ThenBy(g => g.staff_id)
+                    .First();
+
+                model.staff_id = selectedGroomer.staff_id;
+            }
+            else if (!activeGroomers.Any(g => g.staff_id == model.staff_id))
+            {
+                ViewBag.Error = "Selected groomer is not available. Please choose another groomer or auto-assign.";
                 ReloadCreateViewBags(role, userId.Value);
                 return View(model);
             }
@@ -257,7 +290,7 @@ namespace Advanced_Pet_Grooming.Controllers
             if (role == "Customer" && appointment.customer_id != userId.Value) return Forbid();
 
             ViewBag.TimeSlots = StandardTimeSlots;
-            ViewBag.Groomers = _context.Staffs.Where(s => s.account_status == "Active").ToList();
+            ViewBag.Groomers = GetActiveGroomersQuery().ToList();
             return View(appointment);
         }
 
@@ -368,9 +401,7 @@ namespace Advanced_Pet_Grooming.Controllers
         private void ReloadCreateViewBags(string? role, int userId)
         {
             ViewBag.TimeSlots = StandardTimeSlots;
-            ViewBag.Groomers = _context.Staffs
-                .Where(s => s.account_status == "Active" && (s.role == "Groomer" || s.role == "Staff"))
-                .ToList();
+            ViewBag.Groomers = GetActiveGroomersQuery().ToList();
 
             if (role == "Customer")
             {

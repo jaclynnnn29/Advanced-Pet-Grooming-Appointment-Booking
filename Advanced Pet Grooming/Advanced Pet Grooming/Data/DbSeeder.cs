@@ -1,5 +1,4 @@
-﻿
-using Advanced_Pet_Grooming.Models;
+﻿using Advanced_Pet_Grooming.Models;
 
 namespace Advanced_Pet_Grooming.Data
 {
@@ -61,6 +60,39 @@ namespace Advanced_Pet_Grooming.Data
                     email = "groomer02@petgrooming.com",
                     phone_no = "0123456784",
                     password_hash = BCrypt.Net.BCrypt.HashPassword("Groomer02@123"),
+                    account_status = "Active"
+                },
+
+                // Groomer Account 03
+                new Staff
+                {
+                    staff_name = "Groomer 03",
+                    role = "Groomer",
+                    email = "groomer03@petgrooming.com",
+                    phone_no = "0123456785",
+                    password_hash = BCrypt.Net.BCrypt.HashPassword("Groomer03@123"),
+                    account_status = "Active"
+                },
+
+                // Groomer Account 04
+                new Staff
+                {
+                    staff_name = "Groomer 04",
+                    role = "Groomer",
+                    email = "groomer04@petgrooming.com",
+                    phone_no = "0123456786",
+                    password_hash = BCrypt.Net.BCrypt.HashPassword("Groomer04@123"),
+                    account_status = "Active"
+                },
+
+                // Groomer Account 05
+                new Staff
+                {
+                    staff_name = "Groomer 05",
+                    role = "Groomer",
+                    email = "groomer05@petgrooming.com",
+                    phone_no = "0123456787",
+                    password_hash = BCrypt.Net.BCrypt.HashPassword("Groomer05@123"),
                     account_status = "Active"
                 }
             };

@@ -1,0 +1,258 @@
+﻿@model Advanced_Pet_Grooming.Models.UnifiedProfileViewModel
+
+@{
+    ViewData["Title"] = "My Profile";
+    var profilePhoto = string.IsNullOrEmpty(Model.PhotoUrl)
+        ? Url.Content("~/images/default-avatar.png")
+        : Model.PhotoUrl;
+}
+
+<style>
+    .profile-page-wrapper {
+        position: relative;
+        min-height: calc(100vh - 140px);
+        padding: 3rem 1rem 4.5rem;
+        overflow-x: hidden;
+    }
+
+    .profile-stage {
+        position: relative;
+        max-width: 560px;
+        margin: 0 auto;
+        z-index: 2;
+    }
+
+    .profile-title {
+        color: #4A2E1B;
+        font-weight: 800;
+        font-size: 2.15rem;
+        text-align: center;
+        margin-bottom: 3.8rem;
+        position: relative;
+        z-index: 2;
+    }
+
+    .profile-card {
+        position: relative;
+        background: #FFFFFF;
+        border-radius: 26px;
+        box-shadow: 0 10px 30px rgba(74, 46, 27, 0.12);
+        padding: 4.5rem 2.25rem 2.25rem;
+        z-index: 2;
+    }
+
+    .profile-avatar-overlap {
+        position: absolute;
+        top: -55px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 110px;
+        height: 110px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid #1E8E93;
+        background-color: #FFFFFF;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .profile-label {
+        color: #4A2E1B;
+        font-weight: 700;
+        font-size: 0.92rem;
+        margin-bottom: 0.4rem;
+    }
+
+    .profile-field-box {
+        background-color: #F6EFE6;
+        border: none;
+        border-radius: 10px;
+        padding: 0.65rem 1rem;
+        color: #4A2E1B;
+        font-size: 0.95rem;
+        width: 100%;
+    }
+
+    .profile-btn-group {
+        display: flex;
+        gap: 0.75rem;
+        margin-top: 2rem;
+    }
+
+        .profile-btn-group > a {
+            flex: 1 1 0;
+            min-width: 0;
+            height: 46px;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            line-height: 1.15;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            text-decoration: none;
+            padding: 0 0.75rem;
+            transition: all 0.2s ease;
+        }
+
+    .btn-pill-teal {
+        background-color: #1E8E93;
+        color: #FFFFFF;
+        border: 2px solid #1E8E93;
+    }
+
+        .btn-pill-teal:hover {
+            background-color: #167377;
+            border-color: #167377;
+            color: #FFFFFF;
+        }
+
+    .btn-pill-gold {
+        background-color: #F7C96E;
+        color: #4A2E1B;
+        border: 2px solid #F7C96E;
+    }
+
+        .btn-pill-gold:hover {
+            background-color: #F3BC4F;
+            border-color: #F3BC4F;
+            color: #4A2E1B;
+        }
+
+    .btn-pill-outline-brown {
+        background-color: #FFFFFF;
+        color: #4A2E1B;
+        border: 1.5px solid #4A2E1B;
+    }
+
+        .btn-pill-outline-brown:hover {
+            background-color: #4A2E1B;
+            color: #FFFFFF;
+        }
+
+    .paw-img {
+        position: absolute;
+        pointer-events: none;
+        user-select: none;
+        z-index: 1;
+    }
+
+    .deco-dog-left {
+        position: absolute;
+        bottom: -8px;
+        left: -175px;
+        width: 190px;
+        pointer-events: none;
+        user-select: none;
+        z-index: 3;
+    }
+
+    .deco-cat-right {
+        position: absolute;
+        bottom: -6px;
+        right: -175px;
+        width: 185px;
+        pointer-events: none;
+        user-select: none;
+        z-index: 3;
+    }
+</style>
+
+<div class="profile-page-wrapper">
+    <div class="profile-stage">
+
+        <!-- Left-Side Arc of Paw Prints -->
+        <img src="~/images/Brown_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 8px; left: -65px; transform: rotate(-18deg);" />
+        <img src="~/images/Yellow_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 28px; top: -10px; left: 45px; transform: rotate(-10deg);" />
+        <img src="~/images/Yellow_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 28px; top: 68px; left: 4px; transform: rotate(-22deg);" />
+        <img src="~/images/Blue_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 48px; left: 108px; transform: rotate(-14deg);" />
+
+        <!-- Right-Side Arc of Paw Prints -->
+        <img src="~/images/Blue_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 42px; right: 108px; transform: rotate(15deg);" />
+        <img src="~/images/Cream_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: -14px; right: 42px; transform: rotate(12deg);" />
+        <img src="~/images/Yellow_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 28px; top: 64px; right: 2px; transform: rotate(24deg);" />
+        <img src="~/images/Brown_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 4px; right: -65px; transform: rotate(20deg);" />
+
+        <h1 class="profile-title">My Profile</h1>
+
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success mb-5">
+                @TempData["SuccessMessage"]
+            </div>
+        }
+
+        <img src="~/images/Logo_Dog.png" alt="" class="deco-dog-left d-none d-md-block" />
+
+        <div class="profile-card">
+            <img src="@profilePhoto" alt="Profile Picture" class="profile-avatar-overlap" />
+
+            <div class="text-center mb-3">
+                <span class="badge bg-info text-dark">@Model.Role</span>
+            </div>
+
+            <div class="mb-3">
+                <div class="profile-label">Full Name</div>
+                <div class="profile-field-box">@Model.Name</div>
+            </div>
+
+            <div class="mb-3">
+                <div class="profile-label">Email Address</div>
+                <div class="profile-field-box">@Model.Email</div>
+            </div>
+
+            <div class="mb-2">
+                <div class="profile-label">Phone Number</div>
+                <div class="profile-field-box">@Model.PhoneNo</div>
+            </div>
+
+            @if (Model.IsCustomer)
+            {
+                <div class="profile-btn-group">
+                    <a asp-controller="CustomerProfile" asp-action="Edit" class="btn-pill-teal">
+                        Edit Profile
+                    </a>
+                    <a asp-controller="CustomerProfile" asp-action="ChangePassword" class="btn-pill-gold">
+                        Change<br />Password
+                    </a>
+                    <a asp-controller="CustomerProfile" asp-action="Delete" class="btn-pill-outline-brown">
+                        Delete Account
+                    </a>
+                </div>
+            }
+            else
+            {
+                <div class="profile-btn-group">
+                    <a asp-controller="Account" asp-action="EditStaffProfile" class="btn-pill-teal">
+                        Edit Profile
+                    </a>
+                    <a asp-controller="Account" asp-action="ChangeStaffPassword" class="btn-pill-gold">
+                        Change<br />Password
+                    </a>
+                    @if (Model.Role == "Admin")
+                    {
+                        <a asp-controller="AdminStaff" asp-action="Index" class="btn-pill-outline-brown">
+                            Manage<br />Staff
+                        </a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Appointment" asp-action="Index" class="btn-pill-outline-brown">
+                            Appointments
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+
+        <img src="~/images/Logo_Cat.png" alt="" class="deco-cat-right d-none d-md-block" />
+    </div>
+</div>

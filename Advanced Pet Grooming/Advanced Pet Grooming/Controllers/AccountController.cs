@@ -34,6 +34,24 @@ namespace Advanced_Pet_Grooming.Controllers
             HttpContext.Session.SetString("DevPlainPasswords", JsonSerializer.Serialize(map));
         }
 
+        private bool IsValidPhone(string phone)
+        {
+            if (phone.Length < 10 || phone.Length > 11)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < phone.Length; i++)
+            {
+                if (phone[i] < '0' || phone[i] > '9')
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         // =========================
         // CAPTCHA
         // =========================
@@ -74,12 +92,10 @@ namespace Advanced_Pet_Grooming.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(Customer model, string password, IFormFile? profilePhoto)
         {
-            // Preserve previously uploaded photo if user already picked one before a validation error
             string photoPath = !string.IsNullOrEmpty(model.profile_photo)
                 ? model.profile_photo
                 : "/images/default-avatar.png";
 
-            // If user selected a new file right now, save it immediately so it survives validation reloads
             if (profilePhoto != null && profilePhoto.Length > 0)
             {
                 var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
@@ -108,7 +124,6 @@ namespace Advanced_Pet_Grooming.Controllers
 
             model.profile_photo = photoPath;
 
-            // Check required fields
             if (string.IsNullOrWhiteSpace(model.name) ||
                 string.IsNullOrWhiteSpace(model.email) ||
                 string.IsNullOrWhiteSpace(model.phone_no) ||
@@ -118,34 +133,15 @@ namespace Advanced_Pet_Grooming.Controllers
                 return View(model);
             }
 
-            // Get email
             string email = model.email.Trim();
-
-            // Validate phone number
             string phone = model.phone_no.Trim();
 
-            bool phoneValid = true;
-
-            if (phone.Length < 10 || phone.Length > 11)
-            {
-                phoneValid = false;
-            }
-
-            for (int i = 0; i < phone.Length; i++)
-            {
-                if (phone[i] < '0' || phone[i] > '9')
-                {
-                    phoneValid = false;
-                }
-            }
-
-            if (!phoneValid)
+            if (!IsValidPhone(phone))
             {
                 ViewBag.Error = "Phone number must contain 10 to 11 digits only.";
                 return View(model);
             }
 
-            // Check if email belongs to Staff, Admin or Groomer
             bool staffEmailExists = _context.Staffs.Any(s =>
                 s.email.ToLower() == email.ToLower());
 
@@ -155,45 +151,32 @@ namespace Advanced_Pet_Grooming.Controllers
                 return View(model);
             }
 
-            // Find existing Customer using the same email
             var existingCustomer = _context.Customers
                 .FirstOrDefault(c =>
                     c.email.ToLower() == email.ToLower());
 
             if (existingCustomer != null)
             {
-                // Active account cannot register again
                 if (existingCustomer.account_status == "Active")
                 {
                     ViewBag.Error = "Email is already registered.";
                     return View(model);
                 }
 
-                // Only Deleted account can be restored
                 if (existingCustomer.account_status != "Deleted")
                 {
                     ViewBag.Error = "This account cannot be registered again.";
                     return View(model);
                 }
 
-                // Restore existing Customer account
                 existingCustomer.name = model.name.Trim();
                 existingCustomer.email = email;
                 existingCustomer.phone_no = phone;
                 existingCustomer.profile_photo = photoPath;
-
-                // Update password
-                existingCustomer.password_hash =
-                    BCrypt.Net.BCrypt.HashPassword(password);
-
-                // Reactivate account
+                existingCustomer.password_hash = BCrypt.Net.BCrypt.HashPassword(password);
                 existingCustomer.account_status = "Active";
-
-                // Reset login security
                 existingCustomer.failed_login_attempts = 0;
                 existingCustomer.locked_until = null;
-
-                // Clear old password reset information
                 existingCustomer.reset_token = null;
                 existingCustomer.reset_token_expiry = null;
 
@@ -201,31 +184,27 @@ namespace Advanced_Pet_Grooming.Controllers
                 SaveDevPassword(email, password);
 
                 TempData["Success"] = "Your previous account has been successfully restored! Please log in.";
-
                 return RedirectToAction("Login");
             }
 
-            // Create new Customer if email does not exist
-            Customer customer = new Customer();
-
-            customer.name = model.name.Trim();
-            customer.email = email;
-            customer.phone_no = phone;
-            customer.profile_photo = photoPath;
-
-            customer.password_hash = BCrypt.Net.BCrypt.HashPassword(password);
-
-            customer.account_status = "Active";
-            customer.created_at = DateTime.Now;
-            customer.failed_login_attempts = 0;
-            customer.locked_until = null;
+            Customer customer = new Customer
+            {
+                name = model.name.Trim(),
+                email = email,
+                phone_no = phone,
+                profile_photo = photoPath,
+                password_hash = BCrypt.Net.BCrypt.HashPassword(password),
+                account_status = "Active",
+                created_at = DateTime.Now,
+                failed_login_attempts = 0,
+                locked_until = null
+            };
 
             _context.Customers.Add(customer);
             _context.SaveChanges();
             SaveDevPassword(email, password);
 
             TempData["Success"] = "Registration successful! Please log in.";
-
             return RedirectToAction("Login");
         }
 
@@ -237,7 +216,6 @@ namespace Advanced_Pet_Grooming.Controllers
         public IActionResult Login()
         {
             SetCaptcha();
-
             return View();
         }
 
@@ -263,7 +241,6 @@ namespace Advanced_Pet_Grooming.Controllers
 
             email = email.Trim();
 
-            // Find customer account
             Customer? customer = _context.Customers
                 .FirstOrDefault(c => c.email == email);
 
@@ -273,19 +250,14 @@ namespace Advanced_Pet_Grooming.Controllers
                 return View();
             }
 
-            // Generate reset token
             string resetToken = Convert.ToHexString(
                 RandomNumberGenerator.GetBytes(32));
 
-            // Save reset token
             customer.reset_token = resetToken;
-
-            // Token expires after 15 minutes
             customer.reset_token_expiry = DateTime.Now.AddMinutes(15);
 
             _context.SaveChanges();
 
-            // Create reset password link for testing
             string? resetLink = Url.Action(
                 "ResetPassword",
                 "Account",
@@ -314,7 +286,6 @@ namespace Advanced_Pet_Grooming.Controllers
             );
 
             ViewBag.Message = "Password reset link has been sent to your email.";
-
             return View();
         }
 
@@ -325,7 +296,6 @@ namespace Advanced_Pet_Grooming.Controllers
         [HttpGet]
         public IActionResult ResetPassword(string token)
         {
-            // Find customer using reset token
             Customer? customer = _context.Customers
                 .FirstOrDefault(c => c.reset_token == token);
 
@@ -334,7 +304,6 @@ namespace Advanced_Pet_Grooming.Controllers
                 return Content("Invalid password reset link.");
             }
 
-            // Check token expiry
             if (customer.reset_token_expiry == null ||
                 customer.reset_token_expiry < DateTime.Now)
             {
@@ -342,7 +311,6 @@ namespace Advanced_Pet_Grooming.Controllers
             }
 
             ViewBag.Token = token;
-
             return View();
         }
 
@@ -386,9 +354,7 @@ namespace Advanced_Pet_Grooming.Controllers
                 return View();
             }
 
-            customer.password_hash =
-                BCrypt.Net.BCrypt.HashPassword(newPassword);
-
+            customer.password_hash = BCrypt.Net.BCrypt.HashPassword(newPassword);
             customer.reset_token = null;
             customer.reset_token_expiry = null;
 
@@ -396,7 +362,6 @@ namespace Advanced_Pet_Grooming.Controllers
             SaveDevPassword(customer.email, newPassword);
 
             TempData["Success"] = "Password reset successful! Please log in.";
-
             return RedirectToAction("Login");
         }
 
@@ -411,39 +376,28 @@ namespace Advanced_Pet_Grooming.Controllers
             string password,
             string captchaAnswer)
         {
-            // Get CAPTCHA from Session
-            string? correctCaptcha =
-                HttpContext.Session.GetString("CaptchaCode");
-
-            // Remove old CAPTCHA so it cannot be reused
+            string? correctCaptcha = HttpContext.Session.GetString("CaptchaCode");
             HttpContext.Session.Remove("CaptchaCode");
 
-            // Check CAPTCHA
             if (string.IsNullOrWhiteSpace(captchaAnswer) ||
                 string.IsNullOrEmpty(correctCaptcha) ||
                 captchaAnswer.Trim().ToUpper() != correctCaptcha)
             {
                 ViewBag.Error = "Incorrect CAPTCHA. Please try again.";
-
                 SetCaptcha();
                 return View();
             }
 
-            // Check email and password
             if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
             {
                 ViewBag.Error = "Please enter your correct email and password.";
-
                 SetCaptcha();
                 return View();
             }
 
             email = email.Trim();
 
-            // =========================
-            // 1. STAFF / ADMIN LOGIN
-            // =========================
-
+            // 1. STAFF / ADMIN / GROOMER LOGIN
             Staff? staff = _context.Staffs.FirstOrDefault(s => s.email == email);
 
             if (staff != null)
@@ -451,14 +405,11 @@ namespace Advanced_Pet_Grooming.Controllers
                 if (staff.account_status != "Active")
                 {
                     ViewBag.Error = "Your account is inactive.";
-
                     SetCaptcha();
                     return View();
                 }
 
-                // Check staff password
-                bool passwordCorrect =
-                    BCrypt.Net.BCrypt.Verify(password, staff.password_hash);
+                bool passwordCorrect = BCrypt.Net.BCrypt.Verify(password, staff.password_hash);
 
                 if (passwordCorrect)
                 {
@@ -480,73 +431,55 @@ namespace Advanced_Pet_Grooming.Controllers
                 else
                 {
                     ViewBag.Error = "Invalid email or password.";
-
                     SetCaptcha();
                     return View();
                 }
             }
 
-            // =========================
             // 2. CUSTOMER LOGIN
-            // =========================
-
             Customer? customer = _context.Customers.FirstOrDefault(c => c.email == email);
 
             if (customer == null)
             {
                 ViewBag.Error = "Invalid email or password.";
-
                 SetCaptcha();
                 return View();
             }
 
-            // Check account status
             if (customer.account_status != "Active")
             {
                 ViewBag.Error = "Your account is inactive.";
-
                 SetCaptcha();
                 return View();
             }
 
-            // Check whether account is locked
             if (customer.locked_until.HasValue && customer.locked_until.Value > DateTime.Now)
             {
                 ViewBag.Error = "Your account is temporarily locked. Please try again later.";
-
                 SetCaptcha();
                 return View();
             }
 
-            // Reset expired lock
             if (customer.locked_until.HasValue && customer.locked_until.Value <= DateTime.Now)
             {
                 customer.locked_until = null;
                 customer.failed_login_attempts = 0;
             }
 
-            // Check customer password
-            bool customerPasswordCorrect =
-                BCrypt.Net.BCrypt.Verify(
-                    password, customer.password_hash);
+            bool customerPasswordCorrect = BCrypt.Net.BCrypt.Verify(password, customer.password_hash);
 
             if (!customerPasswordCorrect)
             {
                 customer.failed_login_attempts++;
 
-                // Lock account after 3 failed attempts
                 if (customer.failed_login_attempts >= 3)
                 {
-                    customer.locked_until =
-                        DateTime.Now.AddMinutes(1);
-
+                    customer.locked_until = DateTime.Now.AddMinutes(1);
                     customer.failed_login_attempts = 0;
 
                     _context.SaveChanges();
 
-                    ViewBag.Error =
-                        "Too many failed attempts. Your account is locked for 1 minute.";
-
+                    ViewBag.Error = "Too many failed attempts. Your account is locked for 1 minute.";
                     SetCaptcha();
                     return View();
                 }
@@ -554,14 +487,9 @@ namespace Advanced_Pet_Grooming.Controllers
                 _context.SaveChanges();
 
                 ViewBag.Error = "Invalid email or password. Failed attempts: " + customer.failed_login_attempts + "/3";
-
                 SetCaptcha();
                 return View();
             }
-
-            // =========================
-            // SUCCESSFUL CUSTOMER LOGIN
-            // =========================
 
             customer.failed_login_attempts = 0;
             customer.locked_until = null;
@@ -574,15 +502,15 @@ namespace Advanced_Pet_Grooming.Controllers
             HttpContext.Session.SetString("UserName", customer.name);
             HttpContext.Session.SetString("UserRole", "Customer");
             HttpContext.Session.SetString("UserPhoto", string.IsNullOrEmpty(customer.profile_photo)
-            ? "/images/default-avatar.png"
-            : customer.profile_photo);
+                ? "/images/default-avatar.png"
+                : customer.profile_photo);
             SaveDevPassword(email, password);
 
             return RedirectToAction("Index", "Home");
         }
 
         // =========================
-        // STAFF / ADMIN PROFILE
+        // UNIFIED PROFILE ENTRY POINT
         // =========================
 
         [HttpGet]
@@ -596,40 +524,215 @@ namespace Advanced_Pet_Grooming.Controllers
                 return RedirectToAction("Login", "Account");
             }
 
-            // Customers already have CustomerProfileController
             if (role == "Customer")
             {
-                return RedirectToAction("Index", "CustomerProfile");
+                var customer = _context.Customers.FirstOrDefault(c => c.customer_id == userId.Value);
+                if (customer == null || customer.account_status != "Active")
+                {
+                    return RedirectToAction("Login", "Account");
+                }
+
+                var customerVm = new UnifiedProfileViewModel
+                {
+                    UserId = customer.customer_id,
+                    Name = customer.name,
+                    Email = customer.email,
+                    PhoneNo = customer.phone_no,
+                    PhotoUrl = string.IsNullOrEmpty(customer.profile_photo)
+                        ? "/images/default-avatar.png"
+                        : customer.profile_photo,
+                    Role = "Customer",
+                    AccountStatus = customer.account_status
+                };
+
+                return View("UnifiedProfile", customerVm);
             }
 
             var staff = _context.Staffs.FirstOrDefault(s => s.staff_id == userId.Value);
-            if (staff == null)
+            if (staff == null || staff.account_status != "Active")
             {
                 return RedirectToAction("Login", "Account");
             }
 
+            var staffVm = new UnifiedProfileViewModel
+            {
+                UserId = staff.staff_id,
+                Name = staff.staff_name,
+                Email = staff.email,
+                PhoneNo = staff.phone_no,
+                PhotoUrl = HttpContext.Session.GetString("UserPhoto") ?? "/images/default-avatar.png",
+                Role = staff.role,
+                AccountStatus = staff.account_status
+            };
+
+            ViewBag.ProfileRole = role;
+            return View("UnifiedProfile", staffVm);
+        }
+
+        // =========================
+        // STAFF / GROOMER / ADMIN PROFILE EDIT
+        // =========================
+
+        [HttpGet]
+        public IActionResult EditStaffProfile()
+        {
+            int? userId = HttpContext.Session.GetInt32("UserId");
+            string? role = HttpContext.Session.GetString("UserRole");
+
+            if (userId == null || string.IsNullOrEmpty(role))
+                return RedirectToAction("Login", "Account");
+
+            if (role == "Customer")
+                return RedirectToAction("Edit", "CustomerProfile");
+
+            var staff = _context.Staffs.FirstOrDefault(s => s.staff_id == userId.Value);
+            if (staff == null || staff.account_status != "Active")
+                return RedirectToAction("Login", "Account");
+
             return View(staff);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult EditStaffProfile(string staff_name, string email, string phone_no)
+        {
+            int? userId = HttpContext.Session.GetInt32("UserId");
+            string? role = HttpContext.Session.GetString("UserRole");
+
+            if (userId == null || string.IsNullOrEmpty(role))
+                return RedirectToAction("Login", "Account");
+
+            if (role == "Customer")
+                return RedirectToAction("Edit", "CustomerProfile");
+
+            var staff = _context.Staffs.FirstOrDefault(s => s.staff_id == userId.Value);
+            if (staff == null || staff.account_status != "Active")
+                return RedirectToAction("Login", "Account");
+
+            if (string.IsNullOrWhiteSpace(staff_name) ||
+                string.IsNullOrWhiteSpace(email) ||
+                string.IsNullOrWhiteSpace(phone_no))
+            {
+                ViewBag.Error = "Please fill in your name, email, and phone number.";
+                return View(staff);
+            }
+
+            string cleanEmail = email.Trim();
+            string cleanPhone = phone_no.Trim();
+
+            if (!IsValidPhone(cleanPhone))
+            {
+                ViewBag.Error = "Phone number must contain 10 to 11 digits only.";
+                return View(staff);
+            }
+
+            bool emailTakenByOtherStaff = _context.Staffs.Any(s =>
+                s.staff_id != staff.staff_id && s.email.ToLower() == cleanEmail.ToLower());
+
+            bool emailTakenByCustomer = _context.Customers.Any(c =>
+                c.email.ToLower() == cleanEmail.ToLower());
+
+            if (emailTakenByOtherStaff || emailTakenByCustomer)
+            {
+                ViewBag.Error = "That email address is already in use.";
+                return View(staff);
+            }
+
+            staff.staff_name = staff_name.Trim();
+            staff.email = cleanEmail;
+            staff.phone_no = cleanPhone;
+
+            _context.SaveChanges();
+            HttpContext.Session.SetString("UserName", staff.staff_name);
+
+            TempData["SuccessMessage"] = "Profile updated successfully.";
+            return RedirectToAction("Profile", "Account");
+        }
+
+        // =========================
+        // STAFF / GROOMER / ADMIN CHANGE PASSWORD
+        // =========================
+
+        [HttpGet]
+        public IActionResult ChangeStaffPassword()
+        {
+            int? userId = HttpContext.Session.GetInt32("UserId");
+            string? role = HttpContext.Session.GetString("UserRole");
+
+            if (userId == null || string.IsNullOrEmpty(role))
+                return RedirectToAction("Login", "Account");
+
+            if (role == "Customer")
+                return RedirectToAction("ChangePassword", "CustomerProfile");
+
+            var staff = _context.Staffs.FirstOrDefault(s => s.staff_id == userId.Value);
+            if (staff == null || staff.account_status != "Active")
+                return RedirectToAction("Login", "Account");
+
+            return View();
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult ChangeStaffPassword(string currentPassword, string newPassword, string confirmPassword)
+        {
+            int? userId = HttpContext.Session.GetInt32("UserId");
+            string? role = HttpContext.Session.GetString("UserRole");
+
+            if (userId == null || string.IsNullOrEmpty(role))
+                return RedirectToAction("Login", "Account");
+
+            if (role == "Customer")
+                return RedirectToAction("ChangePassword", "CustomerProfile");
+
+            var staff = _context.Staffs.FirstOrDefault(s => s.staff_id == userId.Value);
+            if (staff == null || staff.account_status != "Active")
+                return RedirectToAction("Login", "Account");
+
+            if (string.IsNullOrWhiteSpace(currentPassword) ||
+                string.IsNullOrWhiteSpace(newPassword) ||
+                string.IsNullOrWhiteSpace(confirmPassword))
+            {
+                ViewBag.Error = "Please fill in all password fields.";
+                return View();
+            }
+
+            if (!BCrypt.Net.BCrypt.Verify(currentPassword, staff.password_hash))
+            {
+                ViewBag.Error = "Current password is incorrect.";
+                return View();
+            }
+
+            if (newPassword != confirmPassword)
+            {
+                ViewBag.Error = "New password and confirmation do not match.";
+                return View();
+            }
+
+            staff.password_hash = BCrypt.Net.BCrypt.HashPassword(newPassword);
+            _context.SaveChanges();
+            SaveDevPassword(staff.email, newPassword);
+
+            TempData["SuccessMessage"] = "Password changed successfully.";
+            return RedirectToAction("Profile", "Account");
         }
 
         // =========================
         // LOGOUT
         // =========================
 
-        // GET: Account/Logout
         [HttpGet]
         public IActionResult Logout()
         {
             return View();
         }
 
-        // POST: Account/Logout
         [HttpPost]
         [ValidateAntiForgeryToken]
         [ActionName("Logout")]
         public IActionResult LogoutConfirmed()
         {
             HttpContext.Session.Clear();
-
             return RedirectToAction("Index", "Home");
         }
     }

@@ -3,6 +3,10 @@
     ViewData["Title"] = "Appointments";
     var role = Context.Session.GetString("UserRole");
     bool isCustomer = role == "Customer";
+
+    var statusOptions = isCustomer
+        ? new[] { "Pending", "Completed", "Cancelled" }
+        : new[] { "Pending", "Confirmed", "Completed", "Cancelled" };
 }
 
 <div class="container py-4">
@@ -44,7 +48,7 @@
             <label class="form-label small fw-bold">Filter by Status</label>
             <select name="status" class="form-select">
                 <option value="">All Statuses</option>
-                @foreach (var s in new[] { "Pending", "Confirmed", "Completed", "Cancelled" })
+                @foreach (var s in statusOptions)
                 {
                     <option value="@s" selected="@(ViewBag.SelectedStatus == s)">@s</option>
                 }
@@ -95,6 +99,11 @@
                             _ => "bg-warning text-dark"
                         };
 
+                        bool isUpcoming = item.appointment_date.Date >= DateTime.Today;
+                        bool canModify = isUpcoming
+                            && item.appointment_status != "Cancelled"
+                            && item.appointment_status != "Completed";
+
                         <tr>
                             <td>#@item.appointment_id</td>
                             @if (!isCustomer)
@@ -118,7 +127,7 @@
                             <td><span class="badge @badgeClass">@item.appointment_status</span></td>
                             <td>
                                 <div class="d-flex flex-wrap gap-1">
-                                    @if (item.appointment_status != "Cancelled" && item.appointment_status != "Completed")
+                                    @if (canModify)
                                     {
                                         <a asp-controller="Appointment" asp-action="Edit" asp-route-id="@item.appointment_id"
                                            class="btn btn-sm btn-outline-primary">
@@ -131,12 +140,19 @@
                                             <button type="submit" class="btn btn-sm btn-outline-warning">Cancel</button>
                                         </form>
                                     }
-                                    <form asp-controller="Appointment" asp-action="Delete" asp-route-id="@item.appointment_id"
-                                          method="post" class="d-inline"
-                                          onsubmit="return confirm('Permanently delete Appointment #@item.appointment_id?');">
-                                        @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                                    </form>
+                                    @if (!isCustomer || item.appointment_status == "Cancelled")
+                                    {
+                                        <form asp-controller="Appointment" asp-action="Delete" asp-route-id="@item.appointment_id"
+                                              method="post" class="d-inline"
+                                              onsubmit="return confirm('Permanently delete Appointment #@item.appointment_id?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                        </form>
+                                    }
+                                    else if (!isUpcoming)
+                                    {
+                                        <small class="text-muted fst-italic">Past booking</small>
+                                    }
                                 </div>
                             </td>
                         </tr>

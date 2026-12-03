@@ -197,14 +197,17 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label asp-for="staff_id" class="form-label fw-bold pg-heading-brown">Preferred Groomer / Staff</label>
+                            <label asp-for="staff_id" class="form-label fw-bold pg-heading-brown">Preferred Groomer</label>
                             <select asp-for="staff_id" class="form-select form-select-lg">
                                 <option value="0">-- Auto-Assign Available Groomer --</option>
                                 @if (groomers != null)
                                 {
-                                    foreach (var g in groomers)
+                                    foreach (var g in groomers.Where(s =>
+                                        !string.Equals(s.role, "Staff", StringComparison.OrdinalIgnoreCase) &&
+                                        !string.Equals(s.staff_name, "Staff 01", StringComparison.OrdinalIgnoreCase) &&
+                                        !string.Equals(s.staff_name, "Staff 02", StringComparison.OrdinalIgnoreCase)))
                                     {
-                                        <option value="@g.staff_id">@g.staff_name (@g.role)</option>
+                                        <option value="@g.staff_id">@g.staff_name</option>
                                     }
                                 }
                             </select>
