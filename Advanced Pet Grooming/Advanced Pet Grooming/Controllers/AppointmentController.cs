@@ -58,7 +58,7 @@ namespace Advanced_Pet_Grooming.Controllers
         // DFD 3.3: VIEW APPOINTMENTS (Customer & Staff/Admin)
         // ==========================================
         [HttpGet]
-        public IActionResult Index(DateTime? filterDate, string? status)
+        public IActionResult Index(DateTime? filterDate, string? status, bool showAll = false)
         {
             int? userId = HttpContext.Session.GetInt32("UserId");
             string? role = HttpContext.Session.GetString("UserRole");
@@ -72,19 +72,23 @@ namespace Advanced_Pet_Grooming.Controllers
                 .Include(a => a.Staff)
                 .AsQueryable();
 
+
             if (role == "Customer")
             {
                 query = query.Where(a => a.customer_id == userId.Value);
-
-                // Customers do not filter by "Confirmed"
-                if (string.Equals(status, "Confirmed", StringComparison.OrdinalIgnoreCase))
-                {
-                    status = null;
-                }
             }
-            else if (filterDate.HasValue)
+            else
             {
-                query = query.Where(a => a.appointment_date.Date == filterDate.Value.Date);
+                // Admin / Staff default to today's appointments unless they pick a date or click "Show All"
+                if (!filterDate.HasValue && !showAll)
+                {
+                    filterDate = DateTime.Today;
+                }
+
+                if (filterDate.HasValue)
+                {
+                    query = query.Where(a => a.appointment_date.Date == filterDate.Value.Date);
+                }
             }
 
             if (!string.IsNullOrEmpty(status))
@@ -195,13 +199,13 @@ namespace Advanced_Pet_Grooming.Controllers
             {
                 model.customer_id = userId.Value;
                 model.booking_type = "Online";
-                model.appointment_status = "Pending";
             }
             else
             {
                 model.booking_type = "Walk-in";
-                model.appointment_status = "Confirmed";
             }
+
+            model.appointment_status = "Pending";
 
             if (model.customer_id == 0 || model.pet_id == 0 ||
                 string.IsNullOrWhiteSpace(model.time_slot) ||

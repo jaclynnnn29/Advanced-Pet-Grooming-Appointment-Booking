@@ -4,9 +4,7 @@
     var role = Context.Session.GetString("UserRole");
     bool isCustomer = role == "Customer";
 
-    var statusOptions = isCustomer
-        ? new[] { "Pending", "Completed", "Cancelled" }
-        : new[] { "Pending", "Confirmed", "Completed", "Cancelled" };
+    var statusOptions = new[] { "Pending", "Completed", "Cancelled" };
 }
 
 <div class="container py-4">
@@ -56,7 +54,15 @@
         </div>
         <div class="col-md-4 d-flex align-items-end gap-2">
             <button type="submit" class="btn btn-primary">Filter</button>
-            <a asp-controller="Appointment" asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+            <a asp-controller="Appointment" asp-action="Index" class="btn btn-outline-secondary">
+                @(isCustomer ? "Reset" : "Today")
+            </a>
+            @if (!isCustomer)
+            {
+                <a asp-controller="Appointment" asp-action="Index" asp-route-showAll="true" class="btn btn-outline-dark">
+                    Show All
+                </a>
+            }
         </div>
     </form>
 
@@ -93,7 +99,6 @@
                     {
                         string badgeClass = item.appointment_status switch
                         {
-                            "Confirmed" => "bg-primary",
                             "Completed" => "bg-success",
                             "Cancelled" => "bg-secondary",
                             _ => "bg-warning text-dark"
@@ -126,35 +131,29 @@
                             <td>@(item.Staff?.staff_name ?? "Unassigned")</td>
                             <td><span class="badge @badgeClass">@item.appointment_status</span></td>
                             <td>
-                                <div class="d-flex flex-wrap gap-1">
-                                    @if (canModify)
+                                <div class="d-flex flex-wrap align-items-center gap-1">
+                                    @if (item.appointment_status != "Cancelled" && item.appointment_status != "Paid")
                                     {
-                                        <a asp-controller="Appointment" asp-action="Edit" asp-route-id="@item.appointment_id"
-                                           class="btn btn-sm btn-outline-primary">
-                                            @(isCustomer ? "Reschedule" : "Edit")
+                                        <a asp-controller="Payment"
+                                           asp-action="Create"
+                                           asp-route-appointmentId="@item.appointment_id"
+                                           class="btn btn-sm fw-bold rounded-pill px-3"
+                                           style="background-color: #1B9AAA; color: #FFFFFF; border: none;">
+                                            Make Payment
                                         </a>
-                                        <form asp-controller="Appointment" asp-action="Cancel" asp-route-id="@item.appointment_id"
-                                              method="post" class="d-inline"
-                                              onsubmit="return confirm('Cancel this appointment and release the slot?');">
-                                            @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn btn-sm btn-outline-warning">Cancel</button>
-                                        </form>
                                     }
-                                    @if (!isCustomer || item.appointment_status == "Cancelled")
+                                    else if (item.appointment_status == "Paid")
                                     {
-                                        <form asp-controller="Appointment" asp-action="Delete" asp-route-id="@item.appointment_id"
-                                              method="post" class="d-inline"
-                                              onsubmit="return confirm('Permanently delete Appointment #@item.appointment_id?');">
-                                            @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                                        </form>
+                                        <span class="badge rounded-pill px-3 py-2"
+                                              style="background-color: #F5C76B; color: #543927;">
+                                            Paid
+                                        </span>
                                     }
-                                    else if (!isUpcoming)
+                                    else
                                     {
-                                        <small class="text-muted fst-italic">Past booking</small>
+                                        <span class="text-muted small">—</span>
                                     }
                                 </div>
-                            </td>
                         </tr>
                     }
                 }
