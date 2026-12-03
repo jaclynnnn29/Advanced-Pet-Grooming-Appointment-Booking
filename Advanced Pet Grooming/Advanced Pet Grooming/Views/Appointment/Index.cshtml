@@ -131,18 +131,19 @@
                             <td>@(item.Staff?.staff_name ?? "Unassigned")</td>
                             <td><span class="badge @badgeClass">@item.appointment_status</span></td>
                             <td>
-                                <div class="d-flex flex-wrap align-items-center gap-1">
-                                    @if (item.appointment_status != "Cancelled" && item.appointment_status != "Paid")
+                                @if (!isCustomer)
+                                {
+                                    if (item.appointment_status != "Cancelled" && item.appointment_status != "Completed")
                                     {
                                         <a asp-controller="Payment"
                                            asp-action="Create"
                                            asp-route-appointmentId="@item.appointment_id"
-                                           class="btn btn-sm fw-bold rounded-pill px-3"
+                                           class="btn btn-sm fw-bold rounded-pill px-3 text-nowrap"
                                            style="background-color: #1B9AAA; color: #FFFFFF; border: none;">
                                             Make Payment
                                         </a>
                                     }
-                                    else if (item.appointment_status == "Paid")
+                                    else if (item.appointment_status == "Completed")
                                     {
                                         <span class="badge rounded-pill px-3 py-2"
                                               style="background-color: #F5C76B; color: #543927;">
@@ -153,7 +154,14 @@
                                     {
                                         <span class="text-muted small">—</span>
                                     }
-                                </div>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">
+                                        @(item.appointment_status == "Completed" ? "Paid" : "Pay at Counter")
+                                    </span>
+                                }
+                            </td>
                         </tr>
                     }
                 }
