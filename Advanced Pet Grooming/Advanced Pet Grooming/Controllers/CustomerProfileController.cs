@@ -13,6 +13,22 @@ namespace Advanced_Pet_Grooming.Controllers
             _context = context;
         }
 
+        private UnifiedProfileViewModel BuildCustomerViewModel(Customer customer)
+        {
+            return new UnifiedProfileViewModel
+            {
+                UserId = customer.customer_id,
+                Name = customer.name,
+                Email = customer.email,
+                PhoneNo = customer.phone_no,
+                PhotoUrl = string.IsNullOrEmpty(customer.profile_photo)
+                    ? "/images/default-avatar.png"
+                    : customer.profile_photo,
+                Role = "Customer",
+                AccountStatus = customer.account_status
+            };
+        }
+
         // View Customer Profile
         public IActionResult Index()
         {
@@ -37,7 +53,6 @@ namespace Advanced_Pet_Grooming.Controllers
             return View(customer);
         }
 
-
         // GET: Edit Customer Profile
         [HttpGet]
         public IActionResult Edit()
@@ -58,7 +73,8 @@ namespace Advanced_Pet_Grooming.Controllers
                 return RedirectToAction("Login", "Account");
             }
 
-            return View(customer);
+            var vm = BuildCustomerViewModel(customer);
+            return View("~/Views/Shared/SharedEditProfile.cshtml", vm);
         }
 
         // POST: Save Customer Profile
@@ -87,13 +103,15 @@ namespace Advanced_Pet_Grooming.Controllers
             customer.email = email?.Trim() ?? "";
             customer.phone_no = phone_no?.Trim() ?? "";
 
+            var vm = BuildCustomerViewModel(customer);
+
             // Check required fields
             if (string.IsNullOrWhiteSpace(customer.name) ||
                 string.IsNullOrWhiteSpace(customer.email) ||
                 string.IsNullOrWhiteSpace(customer.phone_no))
             {
                 ViewBag.Error = "All fields are required.";
-                return View(customer);
+                return View("~/Views/Shared/SharedEditProfile.cshtml", vm);
             }
 
             // Check email format
@@ -101,7 +119,7 @@ namespace Advanced_Pet_Grooming.Controllers
                 .IsValid(customer.email))
             {
                 ViewBag.Error = "Please enter a valid email address.";
-                return View(customer);
+                return View("~/Views/Shared/SharedEditProfile.cshtml", vm);
             }
 
             // Check phone number
@@ -110,7 +128,7 @@ namespace Advanced_Pet_Grooming.Controllers
                 !customer.phone_no.All(char.IsDigit))
             {
                 ViewBag.Error = "Phone number must contain 10 to 11 digits only.";
-                return View(customer);
+                return View("~/Views/Shared/SharedEditProfile.cshtml", vm);
             }
 
             // Check duplicate Customer email
@@ -125,7 +143,7 @@ namespace Advanced_Pet_Grooming.Controllers
             if (customerEmailExists || staffEmailExists)
             {
                 ViewBag.Error = "This email address is already registered.";
-                return View(customer);
+                return View("~/Views/Shared/SharedEditProfile.cshtml", vm);
             }
 
             // Save uploaded profile photo if provided
@@ -137,7 +155,7 @@ namespace Advanced_Pet_Grooming.Controllers
                 if (!allowedExtensions.Contains(ext))
                 {
                     ViewBag.Error = "Invalid image format. Please upload a JPG, PNG, WEBP, or GIF file.";
-                    return View(customer);
+                    return View("~/Views/Shared/SharedEditProfile.cshtml", vm);
                 }
 
                 var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "profiles");
@@ -186,7 +204,8 @@ namespace Advanced_Pet_Grooming.Controllers
                 return RedirectToAction("Login", "Account");
             }
 
-            return View();
+            var vm = BuildCustomerViewModel(customer);
+            return View("~/Views/Shared/SharedChangePassword.cshtml", vm);
         }
 
         // POST: Change Password
@@ -213,36 +232,38 @@ namespace Advanced_Pet_Grooming.Controllers
                 return RedirectToAction("Login", "Account");
             }
 
+            var vm = BuildCustomerViewModel(customer);
+
             if (string.IsNullOrWhiteSpace(currentPassword) ||
                 string.IsNullOrWhiteSpace(newPassword) ||
                 string.IsNullOrWhiteSpace(confirmPassword))
             {
                 ViewBag.Error = "All password fields are required.";
-                return View();
+                return View("~/Views/Shared/SharedChangePassword.cshtml", vm);
             }
 
             if (!BCrypt.Net.BCrypt.Verify(currentPassword, customer.password_hash))
             {
                 ViewBag.Error = "Current password is incorrect.";
-                return View();
+                return View("~/Views/Shared/SharedChangePassword.cshtml", vm);
             }
 
             if (newPassword.Length < 6)
             {
                 ViewBag.Error = "New password must be at least 6 characters long.";
-                return View();
+                return View("~/Views/Shared/SharedChangePassword.cshtml", vm);
             }
 
             if (newPassword != confirmPassword)
             {
                 ViewBag.Error = "New password and confirm password do not match.";
-                return View();
+                return View("~/Views/Shared/SharedChangePassword.cshtml", vm);
             }
 
             if (currentPassword == newPassword)
             {
                 ViewBag.Error = "New password cannot be the same as your current password.";
-                return View();
+                return View("~/Views/Shared/SharedChangePassword.cshtml", vm);
             }
 
             customer.password_hash = BCrypt.Net.BCrypt.HashPassword(newPassword);

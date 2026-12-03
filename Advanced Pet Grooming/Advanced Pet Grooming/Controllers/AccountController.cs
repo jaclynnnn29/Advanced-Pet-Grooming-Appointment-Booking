@@ -589,7 +589,18 @@ namespace Advanced_Pet_Grooming.Controllers
             if (staff == null || staff.account_status != "Active")
                 return RedirectToAction("Login", "Account");
 
-            return View(staff);
+            var vm = new UnifiedProfileViewModel
+            {
+                UserId = staff.staff_id,
+                Name = staff.staff_name,
+                Email = staff.email,
+                PhoneNo = staff.phone_no,
+                PhotoUrl = HttpContext.Session.GetString("UserPhoto") ?? "/images/default-avatar.png",
+                Role = staff.role,
+                AccountStatus = staff.account_status
+            };
+
+            return View("~/Views/Shared/SharedEditProfile.cshtml", vm);
         }
 
         [HttpPost]
@@ -609,12 +620,23 @@ namespace Advanced_Pet_Grooming.Controllers
             if (staff == null || staff.account_status != "Active")
                 return RedirectToAction("Login", "Account");
 
+            var vm = new UnifiedProfileViewModel
+            {
+                UserId = staff.staff_id,
+                Name = staff_name ?? staff.staff_name,
+                Email = email ?? staff.email,
+                PhoneNo = phone_no ?? staff.phone_no,
+                PhotoUrl = HttpContext.Session.GetString("UserPhoto") ?? "/images/default-avatar.png",
+                Role = staff.role,
+                AccountStatus = staff.account_status
+            };
+
             if (string.IsNullOrWhiteSpace(staff_name) ||
                 string.IsNullOrWhiteSpace(email) ||
                 string.IsNullOrWhiteSpace(phone_no))
             {
                 ViewBag.Error = "Please fill in your name, email, and phone number.";
-                return View(staff);
+                return View("~/Views/Shared/SharedEditProfile.cshtml", vm);
             }
 
             string cleanEmail = email.Trim();
@@ -623,7 +645,7 @@ namespace Advanced_Pet_Grooming.Controllers
             if (!IsValidPhone(cleanPhone))
             {
                 ViewBag.Error = "Phone number must contain 10 to 11 digits only.";
-                return View(staff);
+                return View("~/Views/Shared/SharedEditProfile.cshtml", vm);
             }
 
             bool emailTakenByOtherStaff = _context.Staffs.Any(s =>
@@ -635,7 +657,7 @@ namespace Advanced_Pet_Grooming.Controllers
             if (emailTakenByOtherStaff || emailTakenByCustomer)
             {
                 ViewBag.Error = "That email address is already in use.";
-                return View(staff);
+                return View("~/Views/Shared/SharedEditProfile.cshtml", vm);
             }
 
             staff.staff_name = staff_name.Trim();
@@ -669,7 +691,18 @@ namespace Advanced_Pet_Grooming.Controllers
             if (staff == null || staff.account_status != "Active")
                 return RedirectToAction("Login", "Account");
 
-            return View();
+            var vm = new UnifiedProfileViewModel
+            {
+                UserId = staff.staff_id,
+                Name = staff.staff_name,
+                Email = staff.email,
+                PhoneNo = staff.phone_no,
+                PhotoUrl = HttpContext.Session.GetString("UserPhoto") ?? "/images/default-avatar.png",
+                Role = staff.role,
+                AccountStatus = staff.account_status
+            };
+
+            return View("~/Views/Shared/SharedChangePassword.cshtml", vm);
         }
 
         [HttpPost]
@@ -689,24 +722,35 @@ namespace Advanced_Pet_Grooming.Controllers
             if (staff == null || staff.account_status != "Active")
                 return RedirectToAction("Login", "Account");
 
+            var vm = new UnifiedProfileViewModel
+            {
+                UserId = staff.staff_id,
+                Name = staff.staff_name,
+                Email = staff.email,
+                PhoneNo = staff.phone_no,
+                PhotoUrl = HttpContext.Session.GetString("UserPhoto") ?? "/images/default-avatar.png",
+                Role = staff.role,
+                AccountStatus = staff.account_status
+            };
+
             if (string.IsNullOrWhiteSpace(currentPassword) ||
                 string.IsNullOrWhiteSpace(newPassword) ||
                 string.IsNullOrWhiteSpace(confirmPassword))
             {
                 ViewBag.Error = "Please fill in all password fields.";
-                return View();
+                return View("~/Views/Shared/SharedChangePassword.cshtml", vm);
             }
 
             if (!BCrypt.Net.BCrypt.Verify(currentPassword, staff.password_hash))
             {
                 ViewBag.Error = "Current password is incorrect.";
-                return View();
+                return View("~/Views/Shared/SharedChangePassword.cshtml", vm);
             }
 
             if (newPassword != confirmPassword)
             {
                 ViewBag.Error = "New password and confirmation do not match.";
-                return View();
+                return View("~/Views/Shared/SharedChangePassword.cshtml", vm);
             }
 
             staff.password_hash = BCrypt.Net.BCrypt.HashPassword(newPassword);
