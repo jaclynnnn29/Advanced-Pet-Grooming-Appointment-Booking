@@ -6,6 +6,12 @@ using System.Text.RegularExpressions;
 
 namespace Advanced_Pet_Grooming.Controllers
 {
+    public class PosLineItem
+    {
+        public string Name { get; set; } = string.Empty;
+        public decimal Price { get; set; }
+    }
+
     public class PaymentController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -27,6 +33,51 @@ namespace Advanced_Pet_Grooming.Controllers
                 return price;
             }
             return 0m;
+        }
+
+        // Helper: Splits into itemized lines
+        private List<PosLineItem> ParseServiceLineItems(string? servicePackage, decimal totalPackagePrice)
+        {
+            var items = new List<PosLineItem>();
+            if (string.IsNullOrWhiteSpace(servicePackage))
+                return items;
+
+            // Strip the trailing " - RM 160" portion
+            string cleanText = Regex.Replace(servicePackage, @"\s*-\s*RM\s*\d+(?:\.\d{1,2})?\s*$", "", RegexOptions.IgnoreCase).Trim();
+
+            // Split main package and add-ons: "Dog Basic Grooming (Size S) + Detick, Deshedding"
+            var parts = cleanText.Split('+', 2, StringSplitOptions.TrimEntries);
+            string mainPackage = parts[0];
+
+            var addOns = parts.Length > 1
+                ? parts[1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                : Array.Empty<string>();
+
+            // Standard add-on prices (adjust these numbers if your shop charges different add-on rates)
+            var addOnPrices = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "Detick", 45m },
+                { "Deshedding", 50m },
+                { "Degreasing Care", 40m },
+                { "Functioning Shampoo", 35m }
+            };
+
+            decimal addOnSum = 0m;
+            var parsedAddOns = new List<PosLineItem>();
+
+            foreach (var addon in addOns)
+            {
+                decimal price = addOnPrices.TryGetValue(addon, out decimal p) ? p : 0m;
+                addOnSum += price;
+                parsedAddOns.Add(new PosLineItem { Name = addon, Price = price });
+            }
+
+            // Main package price = Total stored RM minus sum of add-ons
+            decimal mainPrice = Math.Max(0m, totalPackagePrice - addOnSum);
+            items.Add(new PosLineItem { Name = mainPackage, Price = mainPrice });
+            items.AddRange(parsedAddOns);
+
+            return items;
         }
 
         // ==========================================
@@ -54,7 +105,10 @@ namespace Advanced_Pet_Grooming.Controllers
                 return RedirectToAction("Index", "Appointment");
             }
 
-            ViewBag.BaseAmount = ExtractPackagePrice(appointment.service_package);
+            decimal baseAmount = ExtractPackagePrice(appointment.service_package);
+            ViewBag.BaseAmount = baseAmount;
+            ViewBag.ServiceItems = ParseServiceLineItems(appointment.service_package, baseAmount);
+
             return View(appointment);
         }
 

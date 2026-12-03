@@ -2,6 +2,8 @@
 @{
     ViewData["Title"] = $"POS Checkout - #{Model.appointment_id}";
     decimal baseAmount = ViewBag.BaseAmount ?? 0m;
+    var serviceItems = ViewBag.ServiceItems as List<Advanced_Pet_Grooming.Controllers.PosLineItem>
+                       ?? new List<Advanced_Pet_Grooming.Controllers.PosLineItem>();
 }
 
 <style>
@@ -135,33 +137,58 @@
 
                     <!-- Line Item -->
                     <div class="border-bottom pb-3 mb-3">
-                        <div class="fw-bold small text-uppercase text-muted mb-2">Service Item</div>
-                        <div class="d-flex justify-content-between align-items-start gap-3">
-                            <div style="color: var(--pg-brown); font-weight: 600;">
-                                @Model.service_package
+                        <div class="fw-bold small text-uppercase text-muted mb-2">Service Items</div>
+
+                        @foreach (var item in serviceItems)
+                        {
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span style="color: var(--pg-brown); font-weight: 600;">
+                                    @item.Name
+                                </span>
+                                <span class="fw-bold text-nowrap" style="color: var(--pg-brown);">
+                                    RM @item.Price.ToString("F2")
+                                </span>
                             </div>
-                            <div class="fw-bold text-nowrap" style="color: var(--pg-brown);">
-                                RM @baseAmount.ToString("F2")
-                            </div>
-                        </div>
+                        }
                     </div>
 
                     <!-- Optional Adjustment / Discount -->
-                    <div class="row g-2 align-items-center mb-3">
-                        <div class="col-7">
-                            <label class="form-label fw-bold small mb-0" style="color: var(--pg-brown);">Discount (RM)</label>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label fw-bold small mb-0" style="color: var(--pg-brown);">
+                                Discount
+                            </label>
+                            <small id="discountEquivalent" class="text-muted fw-semibold"></small>
                         </div>
-                        <div class="col-5">
+
+                        <div class="input-group">
+                            <!-- Toggle RM vs % -->
+                            <button type="button"
+                                    id="btnDiscRM"
+                                    class="btn fw-bold"
+                                    style="background-color: var(--pg-teal); color: var(--pg-white); border: 1px solid var(--pg-teal);"
+                                    onclick="setDiscountType('RM')">
+                                RM
+                            </button>
+                            <button type="button"
+                                    id="btnDiscPct"
+                                    class="btn fw-bold"
+                                    style="background-color: var(--pg-cream); color: var(--pg-brown); border: 1px solid #D8CEB8;"
+                                    onclick="setDiscountType('PCT')">
+                                %
+                            </button>
+
                             <input type="number"
-                                   id="discountInput"
-                                   name="discountAmount"
-                                   class="form-control text-end"
-                                   value="0.00"
+                                   id="discountRawInput"
+                                   class="form-control text-end fw-bold"
+                                   value="0"
                                    min="0"
-                                   max="@baseAmount"
                                    step="0.01"
                                    oninput="recalculatePos()" />
                         </div>
+
+                        <!-- Hidden field that always submits the calculated RM discount to PaymentController -->
+                        <input type="hidden" id="discountAmountInput" name="discountAmount" value="0.00" />
                     </div>
 
                     <!-- Grand Total Banner -->
@@ -255,6 +282,7 @@
 
 <script>
     const baseAmount = @baseAmount.ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
+    let discountType = 'RM'; // 'RM' or 'PCT'
 
     function selectPaymentMethod(method, btnElement) {
         document.getElementById('paymentMethodInput').value = method;
@@ -275,6 +303,53 @@
         recalculatePos();
     }
 
+    function setDiscountType(type) {
+        discountType = type;
+
+        const btnRM = document.getElementById('btnDiscRM');
+        const btnPct = document.getElementById('btnDiscPct');
+        const rawInput = document.getElementById('discountRawInput');
+
+        if (type === 'RM') {
+            btnRM.style.backgroundColor = 'var(--pg-teal)';
+            btnRM.style.color = 'var(--pg-white)';
+            btnRM.style.borderColor = 'var(--pg-teal)';
+
+            btnPct.style.backgroundColor = 'var(--pg-cream)';
+            btnPct.style.color = 'var(--pg-brown)';
+            btnPct.style.borderColor = '#D8CEB8';
+
+            rawInput.max = baseAmount;
+        } else {
+            btnPct.style.backgroundColor = 'var(--pg-teal)';
+            btnPct.style.color = 'var(--pg-white)';
+            btnPct.style.borderColor = 'var(--pg-teal)';
+
+            btnRM.style.backgroundColor = 'var(--pg-cream)';
+            btnRM.style.color = 'var(--pg-brown)';
+            btnRM.style.borderColor = '#D8CEB8';
+
+            rawInput.max = 100;
+            if (parseFloat(rawInput.value) > 100) {
+                rawInput.value = 100;
+            }
+        }
+
+        recalculatePos();
+    }
+
+    function getCalculatedDiscountRM() {
+        let rawVal = parseFloat(document.getElementById('discountRawInput').value) || 0;
+        if (rawVal < 0) rawVal = 0;
+
+        if (discountType === 'PCT') {
+            if (rawVal > 100) rawVal = 100;
+            return (baseAmount * rawVal) / 100;
+        } else {
+            return Math.min(rawVal, baseAmount);
+        }
+    }
+
     function setExactCash() {
         const total = getGrandTotal();
         document.getElementById('cashReceivedInput').value = total.toFixed(2);
@@ -287,8 +362,19 @@
     }
 
     function getGrandTotal() {
-        const discount = parseFloat(document.getElementById('discountInput').value) || 0;
-        return Math.max(0, baseAmount - discount);
+        const discountRM = getCalculatedDiscountRM();
+        document.getElementById('discountAmountInput').value = discountRM.toFixed(2);
+
+        const eqLabel = document.getElementById('discountEquivalent');
+        if (discountRM > 0) {
+            eqLabel.innerText = discountType === 'PCT'
+                ? `(- RM ${discountRM.toFixed(2)})`
+                : `(${((discountRM / baseAmount) * 100).toFixed(1)}% off)`;
+        } else {
+            eqLabel.innerText = '';
+        }
+
+        return Math.max(0, baseAmount - discountRM);
     }
 
     function recalculatePos() {
