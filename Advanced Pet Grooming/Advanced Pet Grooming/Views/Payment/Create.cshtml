@@ -100,11 +100,12 @@
         <div class="alert alert-danger rounded-4">@TempData["Error"]</div>
     }
 
-    <form asp-controller="Payment" asp-action="ProcessPosPayment" method="post">
+    <form id="posPaymentForm" asp-controller="Payment" asp-action="ProcessPosPayment" method="post">
         @Html.AntiForgeryToken()
         <input type="hidden" name="appointmentId" value="@Model.appointment_id" />
         <input type="hidden" id="paymentMethodInput" name="paymentMethod" value="Cash" />
         <input type="hidden" id="totalAmountInput" name="totalAmount" value="@baseAmount.ToString("F2")" />
+        <input type="hidden" id="transactionReferenceInput" name="transactionReference" value="" />
 
         <div class="row g-4">
             <!-- LEFT COLUMN: POS ORDER SUMMARY & RECEIPT -->
@@ -151,9 +152,9 @@
                             </div>
                         }
 
-                        <!-- Total Amount (Before Discount) in the circled spot -->
+                        <!-- Total Amount (Before Discount) -->
                         <div class="d-flex justify-content-between align-items-center border-top pt-2 mt-2">
-                            <span class="fw-bold" style="color: var(--pg-brown);">Total Amount</span>
+                            <span class="fw-bold" style="color: var(--pg-brown);">Subtotal</span>
                             <span class="fw-bold fs-6 text-nowrap" style="color: var(--pg-teal);">
                                 RM @baseAmount.ToString("F2")
                             </span>
@@ -273,7 +274,7 @@
                     </div>
 
                     <div class="mt-3">
-                        <button type="submit" id="completePaymentBtn" class="btn-pos-pay">
+                        <button type="button" id="completePaymentBtn" class="btn-pos-pay" onclick="openPaymentVerification()">
                             Complete Payment &bull; RM <span id="btnTotalDisplay">@baseAmount.ToString("F2")</span>
                         </button>
                     </div>
@@ -281,6 +282,100 @@
             </div>
         </div>
     </form>
+</div>
+
+<!-- POS Payment Verification Modal -->
+<div class="modal fade" id="posVerifyModal" tabindex="-1" aria-labelledby="posVerifyModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 22px; overflow: hidden;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background-color: var(--pg-cream);">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0" id="posVerifyModalLabel" style="color: var(--pg-brown);">
+                        Confirm Payment Verification
+                    </h5>
+                    <small class="text-muted">Appointment #@Model.appointment_id &bull; @Model.Customer?.name</small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body px-4 py-3" style="background-color: var(--pg-white);">
+                <div class="pos-receipt-box mb-3">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted small">Payment Method</span>
+                        <span id="verifyMethod" class="fw-bold" style="color: var(--pg-teal);">Cash</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted small">Original Amount</span>
+                        <span class="fw-semibold" style="color: var(--pg-brown);">RM @baseAmount.ToString("F2")</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted small">Discount</span>
+                        <span id="verifyDiscount" class="fw-semibold text-danger">- RM 0.00</span>
+                    </div>
+                    <div class="d-flex justify-content-between border-top pt-2 mt-2">
+                        <span class="fw-bold" style="color: var(--pg-brown);">Total Payable</span>
+                        <span id="verifyTotal" class="fw-bold fs-5" style="color: var(--pg-brown);">RM 0.00</span>
+                    </div>
+                </div>
+
+                <!-- Cash-Only Verification Details -->
+                <div id="verifyCashDetails" class="p-3 rounded-4 mb-3" style="background-color: var(--pg-cream); border: 1px solid var(--pg-teal);">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="text-muted">Cash Received</span>
+                        <span id="verifyCashReceived" class="fw-bold" style="color: var(--pg-brown);">RM 0.00</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="fw-bold small" style="color: var(--pg-brown);">Change Due</span>
+                        <span id="verifyChangeDue" class="fw-bold" style="color: var(--pg-teal);">RM 0.00</span>
+                    </div>
+                </div>
+
+                <!-- Card-Only Verification Reminder & Reference Input -->
+                <div id="verifyCardDetails" class="p-3 rounded-4 mb-3 d-none" style="background-color: var(--pg-cream); border: 1px solid #D8CEB8;">
+                    <div class="fw-bold small mb-1" style="color: var(--pg-brown);">Card Terminal Check</div>
+                    <small class="text-muted d-block mb-2">
+                        Please verify that the physical Credit / Debit Card terminal receipt displays <strong>APPROVED</strong> for the exact amount above.
+                    </small>
+
+                    <label for="cardRefInput" class="form-label fw-bold small mb-1" style="color: var(--pg-brown);">
+                        Invoice No. <span class="text-danger">*</span>
+                    </label>
+                    <input type="text"
+                           id="cardRefInput"
+                           class="form-control fw-bold"
+                           style="background-color: var(--pg-white); color: var(--pg-brown); border-color: #D8CEB8;"
+                           placeholder="e.g. INV0029"
+                           maxlength="50"
+                           oninput="toggleFinalConfirmBtn()" />
+                    <small id="cardRefError" class="text-danger d-none mt-1">
+                        Please enter the terminal invoice / reference number to proceed.
+                    </small>
+                </div>
+
+                <!-- Mandatory Verification Checkbox -->
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="verifyConfirmCheck" onchange="toggleFinalConfirmBtn()">
+                    <label class="form-check-label small fw-semibold" for="verifyConfirmCheck" style="color: var(--pg-brown);">
+                        I have verified the payment amount and received funds / card approval.
+                    </label>
+                </div>
+            </div>
+
+            <div class="modal-footer border-0 px-4 pb-4 pt-2 gap-2" style="background-color: var(--pg-white);">
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">
+                    Cancel
+                </button>
+                <button type="button"
+                        id="finalSubmitPosBtn"
+                        class="btn rounded-pill px-4 fw-bold"
+                        style="background-color: var(--pg-teal); color: var(--pg-white); opacity: 0.6;"
+                        disabled
+                        onclick="submitVerifiedPayment()">
+                    Confirm &amp; Complete
+                </button>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script>
@@ -388,6 +483,85 @@
             payBtn.disabled = false;
             payBtn.style.opacity = '1';
         }
+    }
+
+    function openPaymentVerification() {
+        const total = getGrandTotal();
+        const discountRM = getCalculatedDiscountRM();
+        const method = document.getElementById('paymentMethodInput').value;
+
+        document.getElementById('verifyMethod').innerText = method;
+        document.getElementById('verifyDiscount').innerText = `- RM ${discountRM.toFixed(2)}`;
+        document.getElementById('verifyTotal').innerText = `RM ${total.toFixed(2)}`;
+
+        const cashBox = document.getElementById('verifyCashDetails');
+        const cardBox = document.getElementById('verifyCardDetails');
+        const cardRefInput = document.getElementById('cardRefInput');
+        const cardRefError = document.getElementById('cardRefError');
+
+        if (method === 'Cash') {
+            const received = parseFloat(document.getElementById('cashReceivedInput').value) || 0;
+            if (received < total) return;
+
+            const change = Math.max(0, received - total);
+            document.getElementById('verifyCashReceived').innerText = `RM ${received.toFixed(2)}`;
+            document.getElementById('verifyChangeDue').innerText = `RM ${change.toFixed(2)}`;
+
+            cashBox.classList.remove('d-none');
+            cardBox.classList.add('d-none');
+        } else {
+            cardRefInput.value = '';
+            cardRefError.classList.add('d-none');
+            cashBox.classList.add('d-none');
+            cardBox.classList.remove('d-none');
+        }
+
+        const check = document.getElementById('verifyConfirmCheck');
+        check.checked = false;
+        toggleFinalConfirmBtn();
+
+        const modal = new bootstrap.Modal(document.getElementById('posVerifyModal'));
+        modal.show();
+    }
+
+    function toggleFinalConfirmBtn() {
+        const method = document.getElementById('paymentMethodInput').value;
+        const isChecked = document.getElementById('verifyConfirmCheck').checked;
+        const confirmBtn = document.getElementById('finalSubmitPosBtn');
+
+        let hasValidRef = true;
+        if (method !== 'Cash') {
+            const refVal = document.getElementById('cardRefInput').value.trim();
+            hasValidRef = refVal.length > 0;
+            document.getElementById('cardRefError').classList.toggle('d-none', hasValidRef);
+        }
+
+        const canSubmit = isChecked && hasValidRef;
+        confirmBtn.disabled = !canSubmit;
+        confirmBtn.style.opacity = canSubmit ? '1' : '0.6';
+    }
+
+    function submitVerifiedPayment() {
+        const method = document.getElementById('paymentMethodInput').value;
+        const refInput = document.getElementById('cardRefInput');
+        const hiddenRef = document.getElementById('transactionReferenceInput');
+
+        if (method !== 'Cash') {
+            const refVal = refInput.value.trim();
+            if (!refVal) {
+                document.getElementById('cardRefError').classList.remove('d-none');
+                refInput.focus();
+                return;
+            }
+            hiddenRef.value = refVal;
+        } else {
+            hiddenRef.value = '';
+        }
+
+        const confirmBtn = document.getElementById('finalSubmitPosBtn');
+        confirmBtn.disabled = true;
+        confirmBtn.innerText = 'Processing...';
+        document.getElementById('posPaymentForm').submit();
     }
 
     document.addEventListener('DOMContentLoaded', recalculatePos);
