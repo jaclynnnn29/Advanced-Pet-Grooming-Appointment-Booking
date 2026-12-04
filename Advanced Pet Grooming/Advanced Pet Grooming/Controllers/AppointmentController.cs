@@ -72,7 +72,6 @@ namespace Advanced_Pet_Grooming.Controllers
                 .Include(a => a.Staff)
                 .AsQueryable();
 
-
             if (role == "Customer")
             {
                 query = query.Where(a => a.customer_id == userId.Value);
@@ -245,7 +244,6 @@ namespace Advanced_Pet_Grooming.Controllers
 
             if (model.staff_id == 0)
             {
-                // Count active appointments per groomer in this date + time slot so auto-assign spreads evenly
                 var slotCountsByGroomer = _context.Appointments
                     .Where(a => a.appointment_date.Date == model.appointment_date.Date &&
                                 a.time_slot == model.time_slot &&
@@ -276,7 +274,7 @@ namespace Advanced_Pet_Grooming.Controllers
         }
 
         // ==========================================
-        // DFD 3.3: UPDATE / RESCHEDULE APPOINTMENT
+        // DFD 3.3: UPDATE / RESCHEDULE APPOINTMENT (Customer & Staff/Admin)
         // ==========================================
         [HttpGet]
         public IActionResult Edit(int id)
@@ -359,7 +357,7 @@ namespace Advanced_Pet_Grooming.Controllers
         }
 
         // ==========================================
-        // DFD 3.3: CANCEL APPOINTMENT (Releases Slot)
+        // DFD 3.3: CANCEL APPOINTMENT (Releases Slot - Customer, Staff & Admin)
         // ==========================================
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -371,34 +369,26 @@ namespace Advanced_Pet_Grooming.Controllers
 
             var appointment = _context.Appointments.FirstOrDefault(a => a.appointment_id == id);
             if (appointment == null) return NotFound();
-            if (role == "Customer" && appointment.customer_id != userId.Value) return Forbid();
+
+            if (role == "Customer" && appointment.customer_id != userId.Value)
+                return Forbid();
+
+            if (appointment.appointment_status == "Completed")
+            {
+                TempData["Error"] = "Completed appointments cannot be cancelled.";
+                return RedirectToAction("Index");
+            }
+
+            if (appointment.appointment_status == "Cancelled")
+            {
+                TempData["Error"] = "This appointment is already cancelled.";
+                return RedirectToAction("Index");
+            }
 
             appointment.appointment_status = "Cancelled";
             _context.SaveChanges();
 
-            TempData["Success"] = "Appointment cancelled and time slot released.";
-            return RedirectToAction("Index");
-        }
-
-        // ==========================================
-        // DFD 3.3: DELETE APPOINTMENT (Permanent Remove)
-        // ==========================================
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public IActionResult Delete(int id)
-        {
-            int? userId = HttpContext.Session.GetInt32("UserId");
-            string? role = HttpContext.Session.GetString("UserRole");
-            if (userId == null) return RedirectToAction("Login", "Account");
-
-            var appointment = _context.Appointments.FirstOrDefault(a => a.appointment_id == id);
-            if (appointment == null) return NotFound();
-            if (role == "Customer" && appointment.customer_id != userId.Value) return Forbid();
-
-            _context.Appointments.Remove(appointment);
-            _context.SaveChanges();
-
-            TempData["Success"] = "Appointment deleted successfully.";
+            TempData["Success"] = $"Appointment #{appointment.appointment_id} has been cancelled and the time slot is released.";
             return RedirectToAction("Index");
         }
 

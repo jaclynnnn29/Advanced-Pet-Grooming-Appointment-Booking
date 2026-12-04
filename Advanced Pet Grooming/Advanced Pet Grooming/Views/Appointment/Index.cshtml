@@ -104,11 +104,6 @@
                             _ => "bg-warning text-dark"
                         };
 
-                        bool isUpcoming = item.appointment_date.Date >= DateTime.Today;
-                        bool canModify = isUpcoming
-                            && item.appointment_status != "Cancelled"
-                            && item.appointment_status != "Completed";
-
                         <tr>
                             <td>#@item.appointment_id</td>
                             @if (!isCustomer)
@@ -157,9 +152,41 @@
                                 }
                                 else
                                 {
-                                    <span class="text-muted small">
-                                        @(item.appointment_status == "Completed" ? "Paid" : "Pay at Counter")
-                                    </span>
+                                    if (item.appointment_status == "Completed")
+                                    {
+                                        <span class="badge rounded-pill px-3 py-2"
+                                              style="background-color: #F5C76B; color: #543927;">
+                                            Paid
+                                        </span>
+                                    }
+                                    else if (item.appointment_status == "Cancelled")
+                                    {
+                                        <span class="text-muted small">—</span>
+                                    }
+                                    else
+                                    {
+                                        <div class="d-flex gap-1">
+                                            <a asp-controller="Appointment"
+                                               asp-action="Edit"
+                                               asp-route-id="@item.appointment_id"
+                                               class="btn btn-sm fw-bold rounded-pill px-3 text-nowrap"
+                                               style="background-color: #F5C76B; color: #543927; border: none;">
+                                                Reschedule
+                                            </a>
+
+                                            <form asp-controller="Appointment"
+                                                  asp-action="Cancel"
+                                                  asp-route-id="@item.appointment_id"
+                                                  method="post"
+                                                  class="d-inline"
+                                                  onsubmit="return confirm('Cancel Appointment #@item.appointment_id?');">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3 text-nowrap">
+                                                    Cancel
+                                                </button>
+                                            </form>
+                                        </div>
+                                    }
                                 }
                             </td>
                         </tr>
