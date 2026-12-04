@@ -2,229 +2,482 @@
 
 @{
     ViewData["Title"] = "Pet Details";
+    bool isCat = string.Equals(Model.pet_type, "Cat", StringComparison.OrdinalIgnoreCase);
+    bool isExpired = Model.vaccination_expiry_date.HasValue && Model.vaccination_expiry_date.Value.Date < DateTime.Today;
 }
 
-<div class="container py-4">
+<style>
+    :root {
+        --pg-teal: #1B9AAA;
+        --pg-teal-dark: #15808E;
+        --pg-yellow: #F5C76B;
+        --pg-yellow-dark: #E8B551;
+        --pg-brown: #543927;
+        --pg-bg: #FAF8F3;
+        --pg-cream-box: #F6F2E7;
+        --pg-white: #FFFFFF;
+    }
 
-    <!-- Alert Message -->
+    body {
+        background-color: var(--pg-bg) !important;
+    }
+
+    .pg-details-container {
+        max-width: 1020px;
+    }
+
+    .pg-title {
+        color: var(--pg-brown);
+        font-weight: 800;
+    }
+
+    .pg-back-link {
+        color: #8C7B6B;
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+        .pg-back-link:hover {
+            color: var(--pg-brown);
+        }
+
+    /* Top Action Pill Buttons */
+    .btn-pg-edit-top {
+        background-color: var(--pg-yellow);
+        color: var(--pg-brown);
+        border: none;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 0.88rem;
+        padding: 0.5rem 1.3rem;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        transition: background-color 0.2s ease;
+    }
+
+        .btn-pg-edit-top:hover {
+            background-color: var(--pg-yellow-dark);
+            color: var(--pg-brown);
+        }
+
+    .btn-pg-back-top {
+        background-color: #EFECE4;
+        color: var(--pg-brown);
+        border: 1px solid #E2DCCB;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 0.88rem;
+        padding: 0.5rem 1.3rem;
+        text-decoration: none;
+        transition: background-color 0.2s ease;
+    }
+
+        .btn-pg-back-top:hover {
+            background-color: #E4DEC9;
+            color: var(--pg-brown);
+        }
+
+    /* Main White Card with Yellow Top Border */
+    .pg-main-card {
+        background-color: var(--pg-white);
+        border-radius: 22px;
+        border: 1px solid #ECE5D5;
+        border-top: 6px solid var(--pg-yellow);
+        box-shadow: 0 10px 28px rgba(84, 57, 39, 0.08);
+        padding: 1.75rem;
+    }
+
+    /* Left Profile Sidebar Card */
+    .pg-profile-sidebar {
+        background-color: #FCFBF8;
+        border: 1px solid #ECE5D5;
+        border-radius: 18px;
+        padding: 1.25rem;
+        text-align: center;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .pg-photo-frame {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        border-radius: 14px;
+        overflow: hidden;
+        background-color: #F3EFE4;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .pg-photo-frame img.pg-pet-avatar {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .pg-photo-frame img.pg-pet-placeholder {
+            max-width: 75%;
+            max-height: 75%;
+            object-fit: contain;
+        }
+
+    /* Badges under photo */
+    .pg-type-pill {
+        background-color: #FDF2DA;
+        color: #9C6B19;
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 0.3rem 0.85rem;
+        border-radius: 50px;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+
+    .pg-vax-pill-teal {
+        background-color: var(--pg-teal);
+        color: var(--pg-white);
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 0.3rem 0.9rem;
+        border-radius: 50px;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+
+    .pg-vax-pill-expired {
+        background-color: #C94A4A;
+        color: var(--pg-white);
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 0.3rem 0.9rem;
+        border-radius: 50px;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .pg-vax-pill-warn {
+        background-color: #E8B551;
+        color: var(--pg-brown);
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 0.3rem 0.9rem;
+        border-radius: 50px;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    /* Soft Outline Vaccination Pill inside Right Box */
+    .pg-vax-outline-ok {
+        background-color: #E5F6F8;
+        color: var(--pg-teal-dark);
+        border: 1px solid #BCE5EB;
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 0.22rem 0.75rem;
+        border-radius: 50px;
+        display: inline-block;
+    }
+
+    .pg-vax-outline-expired {
+        background-color: #FDF2F2;
+        color: #C94A4A;
+        border: 1px solid #E8B4B4;
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 0.22rem 0.75rem;
+        border-radius: 50px;
+        display: inline-block;
+    }
+
+    .pg-vax-outline-warn {
+        background-color: #FDF2DA;
+        color: #9C6B19;
+        border: 1px solid #F0D9A8;
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 0.22rem 0.75rem;
+        border-radius: 50px;
+        display: inline-block;
+    }
+
+    .pg-divider-dashed {
+        border-top: 1.5px dashed #E2DCCB;
+        margin: 0.9rem 0;
+    }
+
+    .pg-tag-chip {
+        background-color: #F3EFE4;
+        color: var(--pg-brown);
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 0.32rem 0.85rem;
+        border-radius: 10px;
+        display: inline-block;
+    }
+
+    /* Right Column Cream Detail Boxes */
+    .pg-info-section {
+        background-color: var(--pg-cream-box);
+        border: 1px solid #EAE2D0;
+        border-radius: 16px;
+        padding: 1.25rem 1.5rem;
+        color: var(--pg-brown);
+    }
+
+    .pg-section-heading {
+        color: var(--pg-brown);
+        font-weight: 800;
+        font-size: 1rem;
+        margin-bottom: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    .pg-bullet-list {
+        list-style: none;
+        padding-left: 0;
+        margin-bottom: 0;
+        font-size: 0.88rem;
+    }
+
+        .pg-bullet-list li {
+            margin-bottom: 0.45rem;
+        }
+
+            .pg-bullet-list li:last-child {
+                margin-bottom: 0;
+            }
+
+            .pg-bullet-list li::before {
+                content: "•";
+                color: var(--pg-brown);
+                font-weight: 800;
+                margin-right: 0.5rem;
+            }
+</style>
+
+<div class="container py-4 pg-details-container">
+    <!-- Alert Messages -->
     @if (TempData["SuccessMessage"] != null)
     {
-        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+        <div class="alert alert-success alert-dismissible fade show rounded-4 mb-3" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
     }
     else if (TempData["ErrorMessage"] != null)
     {
-        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+        <div class="alert alert-danger alert-dismissible fade show rounded-4 mb-3" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
     }
 
     <!-- Page Header -->
-    <div class="mb-4">
-        <h2 class="fw-bold">Pet Details</h2>
-    </div>
-
-    <!-- Basic Information -->
-    <div class="card shadow-sm mb-4">
-
-        <div class="card-header bg-light">
-            <h5 class="mb-0">Basic Information</h5>
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h3 class="mb-0 pg-title d-flex align-items-center gap-2">
+                <img src="~/images/Blue_Paw.png"
+                     alt="Paw"
+                     style="width: 26px; height: 26px; object-fit: contain;" />
+                <span>Pet Details</span>
+            </h3>
         </div>
 
-        <div class="card-body">
+        <div class="d-flex align-items-center gap-2">
+            <a asp-action="Edit"
+               asp-route-id="@Model.pet_id"
+               class="btn-pg-edit-top">
+                &#9998; Edit Pet
+            </a>
+            <a asp-action="Index" class="btn-pg-back-top">
+                Back to Pet List
+            </a>
+        </div>
+    </div>
 
-            <div class="row">
+    <!-- Main White Profile Card -->
+    <div class="pg-main-card">
+        <div class="row g-4">
+            <!-- Left Column: Pet Photo & Identity Summary -->
+            <div class="col-lg-4">
+                <div class="pg-profile-sidebar">
+                    <div>
+                        <div class="pg-photo-frame">
+                            @if (Model.PetPhotos != null && Model.PetPhotos.Any())
+                            {
+                                <img src="@Model.PetPhotos.First().PhotoPath"
+                                     alt="@Model.pet_name"
+                                     class="pg-pet-avatar" />
+                            }
+                            else
+                            {
+                                <img src="~/images/Pet_Default.png"
+                                     alt="No Pet Photo"
+                                     class="pg-pet-placeholder" />
+                            }
+                        </div>
 
-                <div class="col-md-6 mb-3">
-                    <strong>Pet Name:</strong>
-                    <p>@Model.pet_name</p>
+                        <!-- Pet Type & Vaccination Pills -->
+                        <div class="d-flex justify-content-center align-items-center gap-2 flex-wrap mb-3">
+                            <span class="pg-type-pill">
+                                @(isCat ? "🐱" : "🐶") @Model.pet_type
+                            </span>
+
+                            @if (!Model.is_vaccinated)
+                            {
+                                <span class="pg-vax-pill-warn">Not Vaccinated</span>
+                            }
+                            else if (isExpired)
+                            {
+                                <span class="pg-vax-pill-expired">Vaccination Expired</span>
+                            }
+                            else
+                            {
+                                <span class="pg-vax-pill-teal">&#10003; Vaccinated</span>
+                            }
+                        </div>
+
+                        <!-- Pet Name & ID -->
+                        <h4 class="fw-bold mb-1" style="color: var(--pg-brown);">@Model.pet_name</h4>
+                        <div class="text-muted small">
+                            ID: #@Model.pet_id &bull; @Model.age @(Model.age == 1 ? "year" : "years") old
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="pg-divider-dashed"></div>
+                        <div class="d-flex justify-content-center gap-2 flex-wrap">
+                            <span class="pg-tag-chip">@Model.gender</span>
+                            <span class="pg-tag-chip">@Model.size_category Size</span>
+                        </div>
+                    </div>
                 </div>
-
-                <div class="col-md-6 mb-3">
-                    <strong>Pet Type:</strong>
-                    <p>@Model.pet_type</p>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <strong>Breed:</strong>
-                    <p>@(Model.breed ?? "Not specified")</p>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <strong>Gender:</strong>
-                    <p>@Model.gender</p>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <strong>Age:</strong>
-                    <p>@Model.age years</p>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <strong>Pet Size:</strong>
-                    <p>@Model.size_category</p>
-                </div>
-
             </div>
 
-        </div>
-    </div>
+            <!-- Right Column: Stacked Cream Information Cards -->
+            <div class="col-lg-8 d-flex flex-column gap-3">
+                <!-- 1. Basic Information -->
+                <div class="pg-info-section">
+                    <h6 class="pg-section-heading">
+                        <span>&#128062;</span> Basic Information
+                    </h6>
 
-    <!-- Vaccination Information -->
-    <div class="card shadow-sm mb-4">
+                    <div class="row g-2">
+                        <div class="col-sm-6">
+                            <ul class="pg-bullet-list">
+                                <li><strong>Pet Name:</strong> @Model.pet_name</li>
+                                <li><strong>Breed:</strong> @(Model.breed ?? "Not specified")</li>
+                                <li><strong>Age:</strong> @Model.age @(Model.age == 1 ? "year" : "years")</li>
+                            </ul>
+                        </div>
+                        <div class="col-sm-6">
+                            <ul class="pg-bullet-list">
+                                <li><strong>Pet Type:</strong> @Model.pet_type (@(isCat ? "🐱" : "🐶"))</li>
+                                <li><strong>Gender:</strong> @Model.gender</li>
+                                <li><strong>Pet Size:</strong> @Model.size_category</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
 
-        <div class="card-header bg-light">
-            <h5 class="mb-0">Vaccination Information</h5>
-        </div>
+                <!-- 2. Vaccination Information -->
+                <div class="pg-info-section">
+                    <h6 class="pg-section-heading">
+                        <span>&#128737;</span> Vaccination Information
+                    </h6>
 
-        <div class="card-body">
-
-            @if (Model.is_vaccinated)
-            {
-                <p>
-                    <strong>Vaccination Status:</strong>
-                    <span class="badge bg-success">Vaccinated</span>
-                </p>
-
-                <p>
-                    <strong>Vaccine Name:</strong>
-                    @(Model.vaccine_name ?? "Not specified")
-                </p>
-
-                <p>
-                    <strong>Vaccination Date:</strong>
-                    @(Model.vaccination_date?.ToString("dd/MM/yyyy") ?? "Not specified")
-                </p>
-
-                <p>
-                    <strong>Expiry Date:</strong>
-                    @(Model.vaccination_expiry_date?.ToString("dd/MM/yyyy") ?? "Not specified")
-                </p>
-
-                @if (Model.vaccination_expiry_date < DateTime.Today)
-                {
-                    <span class="badge bg-danger">
-                        Vaccination Expired
-                    </span>
-                }
-                else if (Model.vaccination_expiry_date == null)
-                {
-                    <span class="badge bg-warning text-dark">
-                        Expiry Date Missing
-                    </span>
-                }
-                else
-                {
-                    <span class="badge bg-success">
-                        Vaccination Valid
-                    </span>
-                }
-            }
-            else
-            {
-                <span class="badge bg-warning text-dark">
-                    Not Vaccinated
-                </span>
-
-                <p class="text-muted mt-2">
-                    No vaccination information available.
-                </p>
-            }
-
-        </div>
-    </div>
-
-    <!-- Medical Information -->
-    <div class="card shadow-sm mb-4">
-
-        <div class="card-header bg-light">
-            <h5 class="mb-0">Medical Information</h5>
-        </div>
-
-        <div class="card-body">
-
-            <div class="mb-3">
-                <strong>Medical Notes:</strong>
-                <p>
-                    @(string.IsNullOrWhiteSpace(Model.medical_record)
-                        ? "No medical notes available."
-                        : Model.medical_record)
-                </p>
-            </div>
-
-            <div class="mb-3">
-                <strong>Pet Remark:</strong>
-                <p>
-                    @(string.IsNullOrWhiteSpace(Model.pet_remark)
-                        ? "No pet remarks available."
-                        : Model.pet_remark)
-                </p>
-            </div>
-
-        </div>
-    </div>
-
-    
-    
-    <!-- Pet Photos -->
-    <div class="card shadow-sm mb-4">
-
-        <div class="card-header bg-light">
-            <h5 class="mb-0">Pet Photos</h5>
-        </div>
-
-        <div class="card-body">
-
-            @if (Model.PetPhotos != null && Model.PetPhotos.Any())
-            {
-                <div class="row">
-
-                    @foreach (var photo in Model.PetPhotos)
+                    @if (Model.is_vaccinated)
                     {
-                        <div class="col-md-4 col-sm-6 mb-3">
+                        <div class="mb-2 small">
+                            <strong>Vaccination Status:</strong>
+                            @if (isExpired)
+                            {
+                                <span class="pg-vax-outline-expired ms-1">Vaccination Expired</span>
+                            }
+                            else if (Model.vaccination_expiry_date == null)
+                            {
+                                <span class="pg-vax-outline-warn ms-1">Expiry Date Missing</span>
+                            }
+                            else
+                            {
+                                <span class="pg-vax-outline-ok ms-1">&#10003; Vaccinated</span>
+                            }
+                        </div>
 
-                            <div class="card shadow-sm h-100">
-                                <div class="card-body">
-
-                                    <img src="@photo.PhotoPath"
-                                         alt="@Model.pet_name"
-                                         class="img-fluid rounded"
-                                         style="width:100%; height:180px; object-fit:cover;" />
-
-                                </div>
-                            </div>
-
+                        <ul class="pg-bullet-list">
+                            <li><strong>Vaccine Name:</strong> @(Model.vaccine_name ?? "Not specified")</li>
+                            <li><strong>Vaccination Date:</strong> @(Model.vaccination_date?.ToString("dd/MM/yyyy") ?? "Not specified")</li>
+                        </ul>
+                        <div class="small mt-2">
+                            &#128197; <strong>Expiry Date:</strong> @(Model.vaccination_expiry_date?.ToString("dd/MM/yyyy") ?? "Not specified")
                         </div>
                     }
-
+                    else
+                    {
+                        <div class="mb-2 small">
+                            <strong>Vaccination Status:</strong>
+                            <span class="pg-vax-outline-warn ms-1">Not Vaccinated</span>
+                        </div>
+                        <p class="text-muted small mb-0">No vaccination information available.</p>
+                    }
                 </div>
-            }
-            else
-            {
-                <div class="bg-light d-flex align-items-center justify-content-center p-3 rounded"
-                     style="height: 220px;">
-                    <img src="~/images/Pet_Default.png"
-                         alt="No Pet Photo"
-                         style="max-height: 190px; max-width: 190px; object-fit: contain;" />
-                </div>
-            }
 
+                <!-- 3. Medical & Behavioral Notes -->
+                <div class="pg-info-section">
+                    <h6 class="pg-section-heading">
+                        <span>&#129658;</span> Medical &amp; Behavioral Notes
+                    </h6>
+
+                    <div class="mb-2 small">
+                        <div class="fw-bold mb-1">Medical Notes:</div>
+                        <div class="ps-2">
+                            @(string.IsNullOrWhiteSpace(Model.medical_record)
+                                                        ? "No medical notes available."
+                                                        : Model.medical_record)
+                        </div>
+                    </div>
+
+                    <div class="small">
+                        <div class="fw-bold mb-1">Pet Remark:</div>
+                        <div class="ps-2">
+                            @(string.IsNullOrWhiteSpace(Model.pet_remark)
+                                                        ? "No pet remarks available."
+                                                        : Model.pet_remark)
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Additional Gallery Photos (only shown if pet has more than 1 uploaded photo) -->
+                @if (Model.PetPhotos != null && Model.PetPhotos.Count() > 1)
+                {
+                    <div class="pg-info-section">
+                        <h6 class="pg-section-heading">
+                            <span>&#128247;</span> More Photos
+                        </h6>
+                        <div class="row g-2">
+                            @foreach (var photo in Model.PetPhotos.Skip(1))
+                            {
+                                <div class="col-4 col-sm-3">
+                                    <img src="@photo.PhotoPath"
+                                         alt="@Model.pet_name"
+                                         class="img-fluid rounded-3 border"
+                                         style="width: 100%; height: 90px; object-fit: cover;" />
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
         </div>
     </div>
-
-
-
-    <!-- Buttons -->
-    <div class="d-flex justify-content-end gap-2">
-
-        <a asp-action="Index"
-           class="btn btn-outline-secondary">
-            Back to Pet List
-        </a>
-
-        <a asp-action="Edit"
-           asp-route-id="@Model.pet_id"
-           class="btn btn-warning">
-            Edit Pet
-        </a>
-
-    </div>
-
 </div>

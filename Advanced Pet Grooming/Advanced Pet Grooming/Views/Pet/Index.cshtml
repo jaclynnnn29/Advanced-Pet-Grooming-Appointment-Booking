@@ -1,203 +1,433 @@
 ﻿@model IEnumerable<Advanced_Pet_Grooming.Models.Pet>
-
 @{
     ViewData["Title"] = "My Pets";
 }
 
+<style>
+    :root {
+        --pg-teal: #1B9AAA;
+        --pg-teal-dark: #15808E;
+        --pg-yellow: #F5C76B;
+        --pg-yellow-dark: #E8B551;
+        --pg-brown: #543927;
+        --pg-bg: #FAF8F3;
+        --pg-white: #FFFFFF;
+    }
+
+    body {
+        background-color: var(--pg-bg) !important;
+    }
+
+    .pg-pets-title {
+        color: var(--pg-brown);
+        font-weight: 800;
+    }
+
+    /* Top Search Bar & Add New Pet Button */
+    .pg-search-input {
+        background-color: var(--pg-white);
+        border: 1.5px solid #E5DEC9;
+        border-radius: 50px;
+        padding: 0.5rem 1.15rem;
+        color: var(--pg-brown);
+        font-size: 0.9rem;
+        min-width: 210px;
+    }
+
+        .pg-search-input:focus {
+            border-color: var(--pg-teal);
+            box-shadow: 0 0 0 0.2rem rgba(27, 154, 170, 0.16);
+            outline: none;
+        }
+
+    .btn-pg-search {
+        background-color: var(--pg-white);
+        color: var(--pg-brown);
+        border: 1.5px solid #E5DEC9;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 0.88rem;
+        padding: 0.5rem 1.2rem;
+        transition: background-color 0.2s ease;
+    }
+
+        .btn-pg-search:hover {
+            background-color: #EFE9D8;
+            color: var(--pg-brown);
+        }
+
+    .btn-pg-add-pet {
+        background-color: var(--pg-teal);
+        color: var(--pg-white);
+        border: none;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 0.88rem;
+        padding: 0.52rem 1.25rem;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: background-color 0.2s ease;
+    }
+
+        .btn-pg-add-pet:hover {
+            background-color: var(--pg-teal-dark);
+            color: var(--pg-white);
+        }
+
+    /* Pet Profile Card */
+    .pg-pet-card {
+        background-color: var(--pg-white);
+        border-radius: 20px;
+        border: 1px solid #ECE5D5;
+        box-shadow: 0 8px 22px rgba(84, 57, 39, 0.07);
+        overflow: hidden;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+        .pg-pet-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 28px rgba(84, 57, 39, 0.11);
+        }
+
+    .pg-pet-img-wrap {
+        position: relative;
+        height: 195px;
+        border-bottom: 4px solid var(--pg-yellow);
+        background-color: #EFECE6;
+    }
+
+        .pg-pet-img-wrap img.pg-pet-photo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .pg-pet-default-wrap {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #F7F4EB;
+        padding: 1rem;
+    }
+
+        .pg-pet-default-wrap img {
+            max-height: 165px;
+            max-width: 165px;
+            object-fit: contain;
+        }
+
+    /* Floating Cat / Dog Pill on Top-Right of Image */
+    .pg-type-badge {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        background-color: #FFFDF8;
+        color: var(--pg-brown);
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 0.28rem 0.75rem;
+        border-radius: 50px;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+
+    .pg-pet-body {
+        padding: 1.15rem 1.25rem 1.25rem 1.25rem;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .pg-pet-name {
+        color: var(--pg-brown);
+        font-weight: 800;
+        font-size: 1.15rem;
+        margin: 0;
+    }
+
+    /* Vaccination Status Pills */
+    .pg-vax-badge {
+        background-color: #E5F6F8;
+        color: var(--pg-teal-dark);
+        border: 1px solid #BCE5EB;
+        font-weight: 700;
+        font-size: 0.75rem;
+        padding: 0.22rem 0.7rem;
+        border-radius: 50px;
+        white-space: nowrap;
+    }
+
+    .pg-vax-badge-no {
+        background-color: #FDF2DA;
+        color: #9C6B19;
+        border: 1px solid #F0D9A8;
+        font-weight: 700;
+        font-size: 0.75rem;
+        padding: 0.22rem 0.7rem;
+        border-radius: 50px;
+        white-space: nowrap;
+    }
+
+    .pg-vax-badge-expired {
+        background-color: #FDF2F2;
+        color: #C94A4A;
+        border: 1px solid #E8B4B4;
+        font-weight: 700;
+        font-size: 0.75rem;
+        padding: 0.22rem 0.7rem;
+        border-radius: 50px;
+        white-space: nowrap;
+    }
+
+    /* Cream Rounded Info Box (2x2 Grid) */
+    .pg-pet-specs {
+        background-color: #FAF8F3;
+        border: 1px solid #EFE8D8;
+        border-radius: 14px;
+        padding: 0.75rem 0.9rem;
+        font-size: 0.82rem;
+        color: var(--pg-brown);
+    }
+
+        .pg-pet-specs strong {
+            font-weight: 700;
+        }
+
+    /* Bottom Action Pill Buttons */
+    .pg-pet-actions {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.5rem;
+        margin-top: 1rem;
+    }
+
+    .btn-pg-view {
+        background-color: var(--pg-teal);
+        color: var(--pg-white);
+        border: none;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 0.82rem;
+        padding: 0.42rem 0.5rem;
+        text-align: center;
+        text-decoration: none;
+        transition: background-color 0.2s ease;
+    }
+
+        .btn-pg-view:hover {
+            background-color: var(--pg-teal-dark);
+            color: var(--pg-white);
+        }
+
+    .btn-pg-edit {
+        background-color: var(--pg-yellow);
+        color: var(--pg-brown);
+        border: none;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 0.82rem;
+        padding: 0.42rem 0.5rem;
+        text-align: center;
+        text-decoration: none;
+        transition: background-color 0.2s ease;
+    }
+
+        .btn-pg-edit:hover {
+            background-color: var(--pg-yellow-dark);
+            color: var(--pg-brown);
+        }
+
+    .btn-pg-delete {
+        background-color: var(--pg-white);
+        color: var(--pg-brown);
+        border: 1.5px solid #C8B9A6;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 0.82rem;
+        padding: 0.38rem 0.5rem;
+        text-align: center;
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+
+        .btn-pg-delete:hover {
+            background-color: #F3EDE2;
+            border-color: var(--pg-brown);
+            color: var(--pg-brown);
+        }
+</style>
+
 <div class="container py-4">
-
     <!-- Page Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
         <div>
-            <h2 class="fw-bold">My Pets</h2>
-            <p class="text-muted">
-                Manage your pet profiles.
-            </p>
+            <h3 class="mb-0 pg-pets-title">My Pets</h3>
         </div>
 
-        <div class="d-flex gap-2">
-
+        <div class="d-flex align-items-center gap-2 flex-wrap">
             <!-- Search Pet -->
-            <form asp-action="Index"
-                  method="get"
-                  class="d-flex gap-2">
-
+            <form asp-action="Index" method="get" class="d-flex align-items-center gap-2">
                 <input type="text"
                        name="searchString"
                        value="@ViewBag.SearchString"
-                       class="form-control"
+                       class="pg-search-input"
                        placeholder="Search pet name..." />
-
-                <button type="submit"
-                        class="btn btn-outline-primary">
-                    Search
-                </button>
-
+                <button type="submit" class="btn-pg-search">Search</button>
             </form>
 
             <!-- Add New Pet -->
-            <a asp-action="Create"
-               class="btn btn-primary text-nowrap">
+            <a asp-action="Create" class="btn-pg-add-pet">
                 + Add New Pet
             </a>
-
         </div>
-
     </div>
 
-    <!-- Success Message -->
+    <!-- Success & Error Messages -->
     @if (TempData["SuccessMessage"] != null)
     {
-        <div class="alert alert-success">
+        <div class="alert alert-success alert-dismissible fade show rounded-4 mb-3" role="alert">
             @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-4 mb-3" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     }
 
     <!-- Pet List -->
     @if (Model != null && Model.Any())
     {
-        <div class="row">
-
+        <div class="row g-4">
             @foreach (var pet in Model)
             {
-                <div class="col-md-6 col-lg-4 mb-4">
+                bool isCat = string.Equals(pet.pet_type, "Cat", StringComparison.OrdinalIgnoreCase);
+                bool isVaxExpired = pet.vaccination_expiry_date.HasValue && pet.vaccination_expiry_date.Value.Date < DateTime.Today;
 
-                    <div class="card shadow-sm h-100">
-
-                        <!-- Pet Photo -->
-                        @if (pet.PetPhotos != null && pet.PetPhotos.Any())
-                        {
-                            <img src="@pet.PetPhotos.First().PhotoPath"
-                                 class="card-img-top"
-                                 alt="@pet.pet_name"
-                                 style="height:220px; object-fit:cover;" />
-                        }
-                        else
-                        {
-                            <div class="text-center bg-light p-3" style="height: 220px; display: flex; align-items: center; justify-content: center;">
-                                <img src="~/images/Pet_Default.png"
-                                     alt="@pet.pet_name"
-                                     style="max-height: 190px; max-width: 190px; object-fit: contain;" />
-                            </div>
-                        }
-
-                        <!-- Pet Information -->
-                        <div class="card-body">
-
-                            <h5 class="card-title fw-bold">
-                                @pet.pet_name
-                            </h5>
-
-                            <p class="mb-1">
-                                <strong>Pet Type:</strong> @pet.pet_type
-                            </p>
-
-                            <p class="mb-1">
-                                <strong>Breed:</strong> @(pet.breed ?? "Not specified")
-                            </p>
-
-                            <p class="mb-1">
-                                <strong>Gender:</strong> @pet.gender
-                            </p>
-
-                            <p class="mb-1">
-                                <strong>Age:</strong> @pet.age years old
-                            </p>
-
-                            <p class="mb-1">
-                                <strong>Pet Size:</strong> @pet.size_category 
-                            </p>
-
-                            @if (pet.is_vaccinated)
+                <div class="col-md-6 col-lg-4">
+                    <div class="pg-pet-card">
+                        <!-- Top Image with Yellow Accent Line & Floating Cat/Dog Badge -->
+                        <div class="pg-pet-img-wrap">
+                            @if (pet.PetPhotos != null && pet.PetPhotos.Any())
                             {
-                                <span class="badge bg-success">
-                                    Vaccinated
-                                </span>
+                                <img src="@pet.PetPhotos.First().PhotoPath"
+                                     class="pg-pet-photo"
+                                     alt="@pet.pet_name" />
                             }
                             else
                             {
-                                <span class="badge bg-warning text-dark">
-                                    Not Vaccinated
-                                </span>
-                            }
-
-                            @if (TempData["ErrorMessage"] != null)
-                            {
-                                <div class="alert alert-danger">
-                                    @TempData["ErrorMessage"]
+                                <div class="pg-pet-default-wrap">
+                                    <img src="~/images/Pet_Default.png"
+                                         alt="@pet.pet_name" />
                                 </div>
                             }
+
+                            <span class="pg-type-badge">
+                                @(isCat ? "🐱" : "🐶") @pet.pet_type
+                            </span>
                         </div>
 
-                        <!-- Action Buttons -->
-                        <div class="card-footer bg-white">
+                        <!-- Pet Information -->
+                        <div class="pg-pet-body">
+                            <div>
+                                <!-- Pet Name + Vaccination Status Pill -->
+                                <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+                                    <h5 class="pg-pet-name">@pet.pet_name</h5>
 
-                            <div class="d-flex gap-2">
+                                    @if (!pet.is_vaccinated)
+                                    {
+                                        <span class="pg-vax-badge-no">Not Vaccinated</span>
+                                    }
+                                    else if (isVaxExpired)
+                                    {
+                                        <span class="pg-vax-badge-expired">Vaccination Expired</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="pg-vax-badge">&#10003; Vaccinated</span>
+                                    }
+                                </div>
 
+                                <!-- 2x2 Cream Spec Box -->
+                                <div class="pg-pet-specs">
+                                    <div class="row g-2">
+                                        <div class="col-6 text-truncate" title="@(pet.breed ?? "Not specified")">
+                                            <strong>Breed:</strong> @(pet.breed ?? "Not specified")
+                                        </div>
+                                        <div class="col-6">
+                                            <strong>Gender:</strong> @pet.gender
+                                        </div>
+                                        <div class="col-6">
+                                            <strong>Age:</strong> @pet.age @(pet.age == 1 ? "year" : "years") old
+                                        </div>
+                                        <div class="col-6">
+                                            <strong>Pet Size:</strong> @pet.size_category
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Rounded Pill Action Buttons -->
+                            <div class="pg-pet-actions">
                                 <a asp-action="Details"
                                    asp-route-id="@pet.pet_id"
-                                   class="btn btn-info btn-sm text-white">
+                                   class="btn-pg-view">
                                     View
                                 </a>
 
                                 <a asp-action="Edit"
                                    asp-route-id="@pet.pet_id"
-                                   class="btn btn-warning btn-sm">
+                                   class="btn-pg-edit">
                                     Edit
                                 </a>
 
                                 <a asp-action="Delete"
                                    asp-route-id="@pet.pet_id"
-                                   class="btn btn-danger btn-sm">
+                                   class="btn-pg-delete">
                                     Delete
                                 </a>
-
                             </div>
-
                         </div>
-
                     </div>
-
                 </div>
             }
-
         </div>
     }
     else
     {
         <!-- Empty Pet List -->
-        <div class="text-center py-5">
-
+        <div class="text-center py-5 bg-white rounded-4 border">
             @if (!string.IsNullOrWhiteSpace(ViewBag.SearchString))
             {
-                <h5>No Matching Pets Found</h5>
-
+                <h5 style="color: var(--pg-brown); font-weight: 700;">No Matching Pets Found</h5>
                 <p class="text-muted">
-                    No pet found with the name
-                    "@ViewBag.SearchString".
+                    No pet found with the name "@ViewBag.SearchString".
                 </p>
-
-                <a asp-action="Index"
-                   class="btn btn-outline-secondary">
+                <a asp-action="Index" class="btn-pg-search">
                     Clear Search
                 </a>
             }
             else
             {
-                <h5>No Pets Added Yet</h5>
-
+                <h5 style="color: var(--pg-brown); font-weight: 700;">No Pets Added Yet</h5>
                 <p class="text-muted">
                     You have not added any pets to your profile.
                 </p>
-
-                <a asp-action="Create"
-                   class="btn btn-primary">
-                    Add Your First Pet
+                <a asp-action="Create" class="btn-pg-add-pet">
+                    + Add Your First Pet
                 </a>
             }
-
         </div>
     }
-
 </div>

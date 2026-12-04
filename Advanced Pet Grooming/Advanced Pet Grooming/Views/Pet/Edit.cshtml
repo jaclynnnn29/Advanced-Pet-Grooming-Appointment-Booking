@@ -2,351 +2,670 @@
 
 @{
     ViewData["Title"] = "Edit Pet";
+    bool isCat = string.Equals(Model.pet_type, "Cat", StringComparison.OrdinalIgnoreCase);
+    bool isExpired = Model.vaccination_expiry_date.HasValue && Model.vaccination_expiry_date.Value.Date < DateTime.Today;
+    var firstPhoto = Model.PetPhotos?.FirstOrDefault();
 }
 
-<div class="container py-4">
+<style>
+    :root {
+        --pg-teal: #1B9AAA;
+        --pg-teal-dark: #15808E;
+        --pg-yellow: #F5C76B;
+        --pg-yellow-dark: #E8B551;
+        --pg-brown: #543927;
+        --pg-bg: #FAF8F3;
+        --pg-cream-box: #F6F2E7;
+        --pg-input-bg: #EAE4D3;
+        --pg-white: #FFFFFF;
+    }
 
-    <!-- Page Header -->
-    <div class="mb-4">
-        <h2 class="fw-bold">Edit Pet Profile</h2>
-        <p class="text-muted">
-            Update your pet's information below.
-        </p>
-    </div>
+    body {
+        background-color: var(--pg-bg) !important;
+    }
 
+    .pg-edit-container {
+        max-width: 1060px;
+    }
+
+    .pg-title {
+        color: var(--pg-brown);
+        font-weight: 800;
+    }
+
+    .pg-back-link {
+        color: #8C7B6B;
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+        .pg-back-link:hover {
+            color: var(--pg-brown);
+        }
+
+    /* Teal Save & Cream Cancel Pill Buttons */
+    .btn-pg-save {
+        background-color: var(--pg-teal);
+        color: var(--pg-white);
+        border: none;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 0.88rem;
+        padding: 0.52rem 1.4rem;
+        transition: background-color 0.2s ease;
+    }
+
+        .btn-pg-save:hover {
+            background-color: var(--pg-teal-dark);
+            color: var(--pg-white);
+        }
+
+    .btn-pg-cancel {
+        background-color: #EFECE4;
+        color: var(--pg-brown);
+        border: 1px solid #E2DCCB;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 0.88rem;
+        padding: 0.52rem 1.35rem;
+        text-decoration: none;
+        transition: background-color 0.2s ease;
+    }
+
+        .btn-pg-cancel:hover {
+            background-color: #E4DEC9;
+            color: var(--pg-brown);
+        }
+
+    /* Main White Card with Yellow Top Border */
+    .pg-main-card {
+        background-color: var(--pg-white);
+        border-radius: 22px;
+        border: 1px solid #ECE5D5;
+        border-top: 6px solid var(--pg-yellow);
+        box-shadow: 0 10px 28px rgba(84, 57, 39, 0.08);
+        padding: 1.75rem;
+    }
+
+    /* Left Profile Sidebar */
+    .pg-profile-sidebar {
+        background-color: #FCFBF8;
+        border: 1px solid #ECE5D5;
+        border-radius: 18px;
+        padding: 1.25rem;
+        text-align: center;
+        height: 100%;
+    }
+
+    .pg-photo-frame {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        border-radius: 14px;
+        overflow: hidden;
+        background-color: #F3EFE4;
+        margin-bottom: 0.9rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .pg-photo-frame img.pg-pet-avatar {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .pg-photo-frame img.pg-pet-placeholder {
+            max-width: 72%;
+            max-height: 72%;
+            object-fit: contain;
+        }
+
+    /* Overlay Photo Action Buttons inside Photo Frame */
+    .pg-photo-overlay-actions {
+        position: absolute;
+        bottom: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        width: 72%;
+    }
+
+    .btn-pg-change-photo {
+        background-color: rgba(255, 255, 255, 0.92);
+        color: var(--pg-brown);
+        border: 1px solid #DFD7C5;
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 0.76rem;
+        padding: 0.28rem 0.6rem;
+        cursor: pointer;
+    }
+
+        .btn-pg-change-photo:hover {
+            background-color: #FFFFFF;
+        }
+
+    .btn-pg-delete-photo {
+        background-color: #D9534F;
+        color: #FFFFFF;
+        border: none;
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 0.76rem;
+        padding: 0.28rem 0.6rem;
+        width: 100%;
+    }
+
+        .btn-pg-delete-photo:hover {
+            background-color: #C9302C;
+        }
+
+    /* Pills & Chips */
+    .pg-type-pill {
+        background-color: #FDF2DA;
+        color: #9C6B19;
+        font-weight: 700;
+        font-size: 0.76rem;
+        padding: 0.26rem 0.8rem;
+        border-radius: 50px;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+
+    .pg-vax-outline-ok {
+        background-color: #E5F6F8;
+        color: var(--pg-teal-dark);
+        border: 1px solid #BCE5EB;
+        font-weight: 700;
+        font-size: 0.76rem;
+        padding: 0.24rem 0.75rem;
+        border-radius: 50px;
+        display: inline-block;
+    }
+
+    .pg-vax-outline-expired {
+        background-color: #FDF2F2;
+        color: #C94A4A;
+        border: 1px solid #E8B4B4;
+        font-weight: 700;
+        font-size: 0.76rem;
+        padding: 0.24rem 0.75rem;
+        border-radius: 50px;
+        display: inline-block;
+    }
+
+    .pg-vax-outline-warn {
+        background-color: #FDF2DA;
+        color: #9C6B19;
+        border: 1px solid #F0D9A8;
+        font-weight: 700;
+        font-size: 0.76rem;
+        padding: 0.24rem 0.75rem;
+        border-radius: 50px;
+        display: inline-block;
+    }
+
+    .pg-divider-dashed {
+        border-top: 1.5px dashed #E2DCCB;
+        margin: 0.85rem 0;
+    }
+
+    .pg-tag-chip {
+        background-color: #F3EFE4;
+        color: var(--pg-brown);
+        font-weight: 700;
+        font-size: 0.76rem;
+        padding: 0.3rem 0.8rem;
+        border-radius: 10px;
+        display: inline-block;
+    }
+
+    /* Right Column Cream Form Cards */
+    .pg-form-section {
+        background-color: var(--pg-cream-box);
+        border: 1px solid #EAE2D0;
+        border-radius: 16px;
+        padding: 1.25rem 1.4rem;
+        color: var(--pg-brown);
+    }
+
+    .pg-section-heading {
+        color: var(--pg-brown);
+        font-weight: 800;
+        font-size: 0.98rem;
+        margin-bottom: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    .pg-label {
+        color: var(--pg-brown);
+        font-weight: 700;
+        font-size: 0.78rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .pg-input,
+    .pg-select,
+    .pg-textarea {
+        background-color: var(--pg-input-bg);
+        border: 1px solid #DCD3BC;
+        border-radius: 10px;
+        color: var(--pg-brown);
+        font-weight: 600;
+        font-size: 0.85rem;
+        padding: 0.45rem 0.75rem;
+    }
+
+        .pg-input:focus,
+        .pg-select:focus,
+        .pg-textarea:focus {
+            background-color: #F3EFE4;
+            border-color: var(--pg-teal);
+            color: var(--pg-brown);
+            box-shadow: 0 0 0 0.18rem rgba(27, 154, 170, 0.16);
+        }
+
+    /* Amber Vaccination Notice Banner */
+    .pg-vax-notice {
+        background-color: #F8E5BE;
+        border: 1px solid #EED196;
+        color: #7D5618;
+        border-radius: 10px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        padding: 0.48rem 0.85rem;
+        margin-bottom: 0.85rem;
+    }
+
+    /* Upload New Photo Box */
+    .pg-upload-box {
+        background-color: #F6F2E7;
+        border: 1px dashed #D8CEB8;
+        border-radius: 14px;
+        padding: 0.85rem;
+        margin-top: 0.85rem;
+    }
+
+    .btn-pg-choose-file {
+        background-color: var(--pg-white);
+        color: var(--pg-brown);
+        border: 1px solid #DCD3BC;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 0.35rem 1rem;
+        cursor: pointer;
+        display: inline-block;
+    }
+
+        .btn-pg-choose-file:hover {
+            background-color: #EFE9D8;
+        }
+</style>
+
+<div class="container py-4 pg-edit-container">
     <!-- TempData Alerts -->
     @if (TempData["SuccessMessage"] != null)
     {
-        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+        <div class="alert alert-success alert-dismissible fade show rounded-4 mb-3" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
     }
     else if (TempData["ErrorMessage"] != null)
     {
-        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+        <div class="alert alert-danger alert-dismissible fade show rounded-4 mb-3" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
     }
 
-    <!-- Main Pet Edit Form -->
-    <form id="editPetForm"
-          asp-action="Edit"
-          asp-controller="Pet"
-          asp-route-id="@Model.pet_id"
-          method="post">
-
-        @Html.AntiForgeryToken()
-
-        <input type="hidden" asp-for="pet_id" />
-
-        <div asp-validation-summary="ModelOnly"
-             class="text-danger mb-3"></div>
-
-        <!-- Basic Information -->
-        <div class="card shadow-sm mb-4">
-
-            <div class="card-header bg-light">
-                <h5 class="mb-0">Basic Information</h5>
-            </div>
-
-            <div class="card-body">
-                <div class="row">
-
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="pet_name" class="form-label">
-                            Pet Name *
-                        </label>
-
-                        <input asp-for="pet_name"
-                               class="form-control" />
-
-                        <span asp-validation-for="pet_name"
-                              class="text-danger"></span>
-                    </div>
-
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="pet_type" class="form-label">
-                            Pet Type *
-                        </label>
-
-                        <select asp-for="pet_type" class="form-select">
-                            <option value="">-- Select Pet Type --</option>
-                            <option value="Dog">Dog</option>
-                            <option value="Cat">Cat</option>
-                        </select>
-
-                        <span asp-validation-for="pet_type"
-                              class="text-danger"></span>
-                    </div>
-
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="breed" class="form-label">
-                            Breed
-                        </label>
-
-                        <input asp-for="breed"
-                               class="form-control" />
-
-                        <span asp-validation-for="breed"
-                              class="text-danger"></span>
-                    </div>
-
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="gender" class="form-label">
-                            Gender *
-                        </label>
-
-                        <select asp-for="gender" class="form-select">
-                            <option value="">-- Select Gender --</option>
-                            <option value="Male">Male</option>
-                            <option value="Female">Female</option>
-                        </select>
-
-                        <span asp-validation-for="gender"
-                              class="text-danger"></span>
-                    </div>
-
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="age" class="form-label">
-                            Age (Years) *
-                        </label>
-
-                        <input asp-for="age"
-                               type="number"
-                               min="0"
-                               class="form-control" />
-
-                        <span asp-validation-for="age"
-                              class="text-danger"></span>
-                    </div>
-
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="size_category" class="form-label">Pet Size *</label>
-                        <select asp-for="size_category" class="form-select">
-                            <option value="">-- Select Pet Size --</option>
-                            <option value="Small">Small (1–10 kg)</option>
-                            <option value="Medium">Medium (11–29 kg)</option>
-                            <option value="Large">Large (30 kg and above)</option>
-                        </select>
-                        <span asp-validation-for="size_category" class="text-danger"></span>
-                    </div>
-
-                </div>
-            </div>
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h3 class="mb-0 pg-title d-flex align-items-center gap-2">
+                <img src="~/images/Blue_Paw.png"
+                     alt="Paw"
+                     style="width: 26px; height: 26px; object-fit: contain;" />
+                <span>Edit Pet Profile</span>
+            </h3>
+            <a asp-action="Index" class="pg-back-link">&larr; Back to Pet List</a>
         </div>
 
-        <!-- Vaccination Information -->
-        <div class="card shadow-sm mb-4">
+        <div class="d-flex align-items-center gap-2">
+            <button type="submit" form="editPetForm" class="btn-pg-save">
+                Save Changes
+            </button>
+            <a asp-action="Index" class="btn-pg-cancel">
+                Cancel
+            </a>
+        </div>
+    </div>
 
-            <div class="card-header bg-light">
-                <h5 class="mb-0">Vaccination Information</h5>
-            </div>
+    <!-- Main White Profile Edit Card -->
+    <div class="pg-main-card">
+        <div class="row g-4">
+            <!-- Left Column: Photo Preview, Badges & Photo Upload -->
+            <div class="col-lg-4">
+                <div class="pg-profile-sidebar">
+                    <div class="pg-photo-frame">
+                        @if (firstPhoto != null)
+                        {
+                            <img src="@firstPhoto.PhotoPath"
+                                 alt="@Model.pet_name"
+                                 class="pg-pet-avatar" />
+                        }
+                        else
+                        {
+                            <img src="~/images/Pet_Default.png"
+                                 alt="No Pet Photo"
+                                 class="pg-pet-placeholder" />
+                        }
 
-            <div class="card-body">
+                        <div class="pg-photo-overlay-actions">
+                            <label for="petPhotoInput" class="btn-pg-change-photo mb-0">
+                                &#128247; Change Photo
+                            </label>
 
-                <div class="row">
-
-                    <div class="col-md-4 mb-3">
-                        <label asp-for="vaccine_name" class="form-label">
-                            Vaccine Name
-                        </label>
-
-                        <input asp-for="vaccine_name"
-                               class="form-control"
-                               list="vaccineOptions"
-                               placeholder="Select or enter vaccine name" />
-
-                        <datalist id="vaccineOptions">
-                            <option value="Rabies Vaccine"></option>
-                            <option value="DHPP Vaccine"></option>
-                            <option value="Bordetella Vaccine"></option>
-                            <option value="Leptospirosis Vaccine"></option>
-                            <option value="FVRCP Vaccine"></option>
-                            <option value="FeLV Vaccine"></option>
-                        </datalist>
-
-                        <span asp-validation-for="vaccine_name"
-                              class="text-danger"></span>
+                            @if (firstPhoto != null)
+                            {
+                                <form asp-action="DeletePhoto"
+                                      asp-controller="Pet"
+                                      asp-route-id="@Model.pet_id"
+                                      asp-route-photoId="@firstPhoto.PetPhotoID"
+                                      method="post"
+                                      class="m-0">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit"
+                                            class="btn-pg-delete-photo"
+                                            onclick="return confirm('Delete this photo?');">
+                                        Delete Photo
+                                    </button>
+                                </form>
+                            }
+                        </div>
                     </div>
 
-                    <div class="col-md-4 mb-3">
-                        <label asp-for="vaccination_date" class="form-label">
-                            Vaccination Date
-                        </label>
+                    <!-- Type & Vaccination Status Pills -->
+                    <div class="d-flex justify-content-center align-items-center gap-2 flex-wrap mb-3">
+                        <span class="pg-type-pill">
+                            @(isCat ? "🐱" : "🐶") @Model.pet_type
+                        </span>
 
-                        <input asp-for="vaccination_date"
-                               type="date"
-                               class="form-control" />
-
-                        <span asp-validation-for="vaccination_date"
-                              class="text-danger"></span>
+                        @if (!Model.is_vaccinated)
+                        {
+                            <span class="pg-vax-outline-warn">Not Vaccinated</span>
+                        }
+                        else if (isExpired)
+                        {
+                            <span class="pg-vax-outline-expired">Vaccination Expired</span>
+                        }
+                        else
+                        {
+                            <span class="pg-vax-outline-ok">&#10003; Vaccinated</span>
+                        }
                     </div>
 
-                    <div class="col-md-4 mb-3">
-                        <label asp-for="vaccination_expiry_date" class="form-label">
-                            Expiry Date
-                        </label>
-
-                        <input asp-for="vaccination_expiry_date"
-                               type="date"
-                               class="form-control" />
-
-                        <span asp-validation-for="vaccination_expiry_date"
-                              class="text-danger"></span>
+                    <!-- Sidebar Pet Name Display -->
+                    <div class="text-start mb-1">
+                        <label class="pg-label">Pet Name *</label>
+                        <input type="text"
+                               id="sidebarPetNameDisplay"
+                               value="@Model.pet_name"
+                               class="form-control pg-input"
+                               readonly />
                     </div>
 
-                </div>
+                    <div class="text-muted small mt-2">
+                        ID: #@Model.pet_id &bull; @Model.age @(Model.age == 1 ? "year" : "years") old
+                    </div>
 
-                <small class="text-muted">
-                    If vaccination information is not provided,
-                    grooming appointments will be restricted until
-                    valid vaccination information is available.
-                </small>
+                    <div class="pg-divider-dashed"></div>
 
-            </div>
-        </div>
+                    <!-- Gender & Size Chips -->
+                    <div class="d-flex justify-content-center gap-2 flex-wrap">
+                        <span class="pg-tag-chip">@Model.gender</span>
+                        <span class="pg-tag-chip">@Model.size_category Size</span>
+                    </div>
 
-        <!-- Medical Information -->
-        <div class="card shadow-sm mb-4">
+                    <!-- Upload New Photos Form (matches your PetController.UploadPhoto signature) -->
+                    <form asp-action="UploadPhoto"
+                          asp-controller="Pet"
+                          asp-route-id="@Model.pet_id"
+                          method="post"
+                          enctype="multipart/form-data"
+                          class="pg-upload-box">
+                        @Html.AntiForgeryToken()
 
-            <div class="card-header bg-light">
-                <h5 class="mb-0">Medical Information</h5>
-            </div>
+                        <div class="fw-bold small mb-2" style="color: var(--pg-brown);">
+                            Upload New Photo
+                        </div>
 
-            <div class="card-body">
+                        <label for="petPhotoInput" class="btn-pg-choose-file">
+                            + Choose File
+                        </label>
+                        <input type="file"
+                               id="petPhotoInput"
+                               name="photos"
+                               multiple
+                               accept=".jpg,.jpeg,.png,.webp"
+                               class="d-none"
+                               onchange="this.form.submit()" />
 
-                <div class="mb-3">
-                    <label asp-for="medical_record"
-                           class="form-label">
-                        Medical Notes
-                    </label>
+                        <div class="text-muted mt-1" style="font-size: 0.7rem;">
+                            JPG, JPEG, PNG, WEBP (Max 5MB per photo)
+                        </div>
+                    </form>
 
-                    <textarea asp-for="medical_record"
-                              class="form-control"
-                              rows="3"></textarea>
-
-                    <span asp-validation-for="medical_record"
-                          class="text-danger"></span>
-                </div>
-
-                <div class="mb-3">
-                    <label asp-for="pet_remark"
-                           class="form-label">
-                        Pet Remark
-                    </label>
-
-                    <textarea asp-for="pet_remark"
-                              class="form-control"
-                              rows="3"></textarea>
-
-                    <span asp-validation-for="pet_remark"
-                          class="text-danger"></span>
-                </div>
-
-            </div>
-        </div>
-    </form>
-
-    <!-- Upload More Photos (Outside the Edit form so DeletePhoto & UploadPhoto forms work independently) -->
-    <div class="card shadow-sm mb-4">
-
-        <div class="card-header bg-light">
-            <h5 class="mb-0">Upload More Photos</h5>
-        </div>
-
-        <div class="card-body">
-
-            <!-- Display Existing Photos -->
-            @if (Model.PetPhotos != null && Model.PetPhotos.Any())
-            {
-                <div class="row">
-
-                    @foreach (var photo in Model.PetPhotos)
+                    <!-- Additional Photos Gallery (if pet has more than 1 uploaded photo) -->
+                    @if (Model.PetPhotos != null && Model.PetPhotos.Count() > 1)
                     {
-                        <div class="col-md-4 col-sm-6 mb-3">
-
-                            <div class="card shadow-sm h-100">
-                                <div class="card-body">
-
-                                    <img src="@photo.PhotoPath"
-                                         alt="@Model.pet_name"
-                                         class="img-fluid rounded"
-                                         style="width:100%; height:180px; object-fit:cover;" />
-
-                                    <form asp-action="DeletePhoto"
-                                          asp-controller="Pet"
-                                          asp-route-id="@Model.pet_id"
-                                          asp-route-photoId="@photo.PetPhotoID"
-                                          method="post">
-
-                                        @Html.AntiForgeryToken()
-
-                                        <button type="submit"
-                                                class="btn btn-danger btn-sm w-100 mt-2">
-                                            Delete Photo
-                                        </button>
-
-                                    </form>
-
-                                </div>
+                        <div class="mt-3 pt-2 border-top text-start">
+                            <div class="fw-bold small mb-2" style="color: var(--pg-brown);">
+                                All Uploaded Photos (@Model.PetPhotos.Count())
                             </div>
-
+                            <div class="row g-2">
+                                @foreach (var photo in Model.PetPhotos.Skip(1))
+                                {
+                                    <div class="col-6">
+                                        <div class="position-relative rounded-3 overflow-hidden border">
+                                            <img src="@photo.PhotoPath"
+                                                 alt="@Model.pet_name"
+                                                 style="width: 100%; height: 75px; object-fit: cover;" />
+                                            <form asp-action="DeletePhoto"
+                                                  asp-controller="Pet"
+                                                  asp-route-id="@Model.pet_id"
+                                                  asp-route-photoId="@photo.PetPhotoID"
+                                                  method="post"
+                                                  class="m-0">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit"
+                                                        class="btn btn-danger btn-sm w-100 rounded-0 py-0"
+                                                        style="font-size: 0.68rem;">
+                                                    Delete
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
                         </div>
                     }
-
                 </div>
-            }
-            else
-            {
-                <p class="text-muted">
-                    No photos uploaded yet.
-                </p>
-            }
+            </div>
 
-            <hr />
+            <!-- Right Column: Main Pet Edit Form -->
+            <div class="col-lg-8">
+                <form id="editPetForm"
+                      asp-action="Edit"
+                      asp-controller="Pet"
+                      asp-route-id="@Model.pet_id"
+                      method="post"
+                      class="d-flex flex-column gap-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="pet_id" />
 
-            <!-- Upload New Photos -->
-            <form asp-action="UploadPhoto"
-                  asp-controller="Pet"
-                  asp-route-id="@Model.pet_id"
-                  method="post"
-                  enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
 
-                @Html.AntiForgeryToken()
+                    <!-- 1. Basic Information -->
+                    <div class="pg-form-section">
+                        <h6 class="pg-section-heading">
+                            <span>&#128062;</span> Basic Information
+                        </h6>
 
-                <div class="mb-3">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="pet_name" class="pg-label">Pet Name *</label>
+                                <input asp-for="pet_name"
+                                       class="form-control pg-input"
+                                       oninput="document.getElementById('sidebarPetNameDisplay').value = this.value;" />
+                                <span asp-validation-for="pet_name" class="text-danger small"></span>
+                            </div>
 
-                    <label class="form-label">Upload Pet Photo</label>
+                            <div class="col-md-6">
+                                <label asp-for="pet_type" class="pg-label">Pet Type *</label>
+                                <select asp-for="pet_type" class="form-select pg-select">
+                                    <option value="">-- Select Pet Type --</option>
+                                    <option value="Dog">Dog</option>
+                                    <option value="Cat">Cat</option>
+                                </select>
+                                <span asp-validation-for="pet_type" class="text-danger small"></span>
+                            </div>
 
-                    <input type="file"
-                           name="photos"
-                           class="form-control"
-                           accept=".jpg,.jpeg,.png,.webp"
-                           multiple />
+                            <div class="col-md-6">
+                                <label asp-for="breed" class="pg-label">Breed</label>
+                                <input asp-for="breed" class="form-control pg-input" />
+                                <span asp-validation-for="breed" class="text-danger small"></span>
+                            </div>
 
-                    <small class="text-muted">
-                        You can select multiple new photos.
-                        Supported formats: JPG, JPEG, PNG and WEBP.
-                        Maximum 5MB per photo.
-                    </small>
+                            <div class="col-md-6">
+                                <label asp-for="gender" class="pg-label">Gender *</label>
+                                <select asp-for="gender" class="form-select pg-select">
+                                    <option value="">-- Select Gender --</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                </select>
+                                <span asp-validation-for="gender" class="text-danger small"></span>
+                            </div>
 
-                </div>
+                            <div class="col-md-6">
+                                <label asp-for="age" class="pg-label">Age (Years) *</label>
+                                <input asp-for="age" type="number" min="0" class="form-control pg-input" />
+                                <span asp-validation-for="age" class="text-danger small"></span>
+                            </div>
 
-                <button type="submit" class="btn btn-primary">
-                    Upload Photo
-                </button>
+                            <div class="col-md-6">
+                                <label asp-for="size_category" class="pg-label">Pet Size *</label>
+                                <select asp-for="size_category" class="form-select pg-select">
+                                    <option value="">-- Select Pet Size --</option>
+                                    <option value="Small">Small (1–10 kg)</option>
+                                    <option value="Medium">Medium (11–29 kg)</option>
+                                    <option value="Large">Large (30 kg and above)</option>
+                                </select>
+                                <span asp-validation-for="size_category" class="text-danger small"></span>
+                            </div>
+                        </div>
+                    </div>
 
-            </form>
+                    <!-- 2. Vaccination Information -->
+                    <div class="pg-form-section">
+                        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                            <h6 class="pg-section-heading mb-0">
+                                <span>&#128737;</span> Vaccination Information
+                            </h6>
 
+                            @if (!Model.is_vaccinated)
+                            {
+                                <span class="pg-vax-outline-warn">Not Vaccinated</span>
+                            }
+                            else if (isExpired)
+                            {
+                                <span class="pg-vax-outline-expired">Vaccination Expired</span>
+                            }
+                            else
+                            {
+                                <span class="pg-vax-outline-ok">&#10003; Vaccinated</span>
+                            }
+                        </div>
+
+                        <div class="pg-vax-notice">
+                            If vaccination information is not provided, grooming appointments will be restricted until valid vaccination information is available.
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label asp-for="vaccine_name" class="pg-label">Vaccine Name</label>
+                                <input asp-for="vaccine_name"
+                                       class="form-control pg-input"
+                                       list="vaccineOptions"
+                                       placeholder="Select or enter vaccine name" />
+
+                                <datalist id="vaccineOptions">
+                                    <option value="Rabies Vaccine"></option>
+                                    <option value="DHPP Vaccine"></option>
+                                    <option value="Bordetella Vaccine"></option>
+                                    <option value="Leptospirosis Vaccine"></option>
+                                    <option value="FVRCP Vaccine"></option>
+                                    <option value="FeLV Vaccine"></option>
+                                </datalist>
+
+                                <span asp-validation-for="vaccine_name" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="vaccination_date" class="pg-label">Vaccination Date</label>
+                                <input asp-for="vaccination_date" type="date" class="form-control pg-input" />
+                                <span asp-validation-for="vaccination_date" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="vaccination_expiry_date" class="pg-label">Expiry Date</label>
+                                <input asp-for="vaccination_expiry_date" type="date" class="form-control pg-input" />
+                                <span asp-validation-for="vaccination_expiry_date" class="text-danger small"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Medical & Behavioral Notes -->
+                    <div class="pg-form-section">
+                        <h6 class="pg-section-heading">
+                            <span>&#129658;</span> Medical &amp; Behavioral Notes
+                        </h6>
+
+                        <div class="mb-3">
+                            <label asp-for="medical_record" class="pg-label">Medical Notes</label>
+                            <textarea asp-for="medical_record" rows="2" class="form-control pg-textarea"></textarea>
+                            <span asp-validation-for="medical_record" class="text-danger small"></span>
+                        </div>
+
+                        <div>
+                            <label asp-for="pet_remark" class="pg-label">Pet Remark</label>
+                            <textarea asp-for="pet_remark" rows="2" class="form-control pg-textarea"></textarea>
+                            <span asp-validation-for="pet_remark" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Bottom Centered Cancel & Save Changes Buttons -->
+        <div class="d-flex justify-content-center align-items-center gap-3 mt-4 pt-2">
+            <a asp-action="Index" class="btn-pg-cancel">Cancel</a>
+            <button type="submit" form="editPetForm" class="btn-pg-save">
+                Save Changes
+            </button>
         </div>
     </div>
-    <!-- Save / Cancel Buttons for Pet Profile -->
-    <div class="d-flex justify-content-end gap-2 mb-4">
-
-        <a asp-action="Index"
-           class="btn btn-outline-secondary">
-            Cancel
-        </a>
-
-        <button type="submit" form="editPetForm" class="btn btn-primary">
-            Save Changes
-        </button>
-
-    </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
