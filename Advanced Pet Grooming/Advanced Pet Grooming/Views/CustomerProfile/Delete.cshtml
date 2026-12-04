@@ -2,52 +2,415 @@
 
 @{
     ViewData["Title"] = "Delete Account";
+    var profilePhoto = string.IsNullOrEmpty(Model.profile_photo)
+        ? Url.Content("~/images/default-avatar.png")
+        : Model.profile_photo;
 }
 
-<div class="container mt-5">
-    <div class="card shadow p-4 mx-auto text-center"
-         style="max-width: 600px;">
+<style>
+    body {
+        background-color: #FAF8F3 !important;
+    }
 
-        <h2 class="text-danger mb-3">Delete Account</h2>
+    .profile-page-wrapper {
+        position: relative;
+        min-height: calc(100vh - 140px);
+        padding: 3rem 1rem 4.5rem;
+        overflow-x: hidden;
+    }
 
-        <p class="mb-3">
-            Are you sure you want to delete your account?
-        </p>
+    .profile-stage {
+        position: relative;
+        max-width: 580px;
+        margin: 0 auto;
+        z-index: 2;
+    }
 
-        <div class="alert alert-warning text-start">
-            <strong>Important:</strong>
-            <ul class="mb-0 mt-2">
-                <li>You will no longer be able to log in.</li>
-                <li>Your previous appointment records will be retained.</li>
-                <li>Your previous payment records will be retained.</li>
-                <li>You can register again using the same email address.</li>
-            </ul>
-        </div>
+    .profile-title {
+        color: #4A2E1B;
+        font-weight: 800;
+        font-size: 2.15rem;
+        text-align: center;
+        margin-bottom: 3.8rem;
+        position: relative;
+        z-index: 2;
+    }
 
-        <p class="fw-bold">
-            Account: @Model.email
-        </p>
+    .profile-card {
+        position: relative;
+        background: #FFFFFF;
+        border-radius: 26px;
+        box-shadow: 0 10px 30px rgba(74, 46, 27, 0.12);
+        padding: 4.3rem 2.25rem 2.25rem;
+        z-index: 2;
+    }
 
-        <form asp-controller="CustomerProfile"
-              asp-action="DeleteConfirmed"
-              method="post">
+    /* Overlapping Avatar + Teal Customer Pill */
+    .delete-avatar-wrap {
+        position: absolute;
+        top: -55px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 110px;
+        height: 110px;
+        text-align: center;
+    }
 
-            @Html.AntiForgeryToken()
+    .profile-avatar-overlap {
+        width: 110px;
+        height: 110px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid #1E8E93;
+        background-color: #FFFFFF;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
 
-            <div class="d-flex gap-2 mt-3">
-                <button type="submit"
-                        class="btn btn-danger flex-fill">
-                    Yes, Delete My Account
-                </button>
+    .customer-pill-badge {
+        position: absolute;
+        bottom: -8px;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: #1E8E93;
+        color: #FFFFFF;
+        font-weight: 700;
+        font-size: 0.72rem;
+        padding: 0.18rem 0.85rem;
+        border-radius: 50px;
+        border: 2px solid #FFFFFF;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+        white-space: nowrap;
+    }
 
-                <a asp-controller="CustomerProfile"
-                   asp-action="Index"
-                   class="btn btn-secondary flex-fill">
-                    Cancel
-                </a>
+    .delete-subtitle {
+        color: #6B5748;
+        font-size: 0.95rem;
+        font-weight: 600;
+        text-align: center;
+        margin-top: 0.4rem;
+        margin-bottom: 1.25rem;
+    }
+
+    /* Cream Important Notice Box */
+    .notice-box {
+        background-color: #F6EFE6;
+        border: 1px solid #EAE0D2;
+        border-radius: 14px;
+        padding: 1.15rem 1.35rem;
+        color: #4A2E1B;
+        margin-bottom: 1rem;
+    }
+
+    .notice-heading {
+        font-weight: 800;
+        font-size: 0.95rem;
+        margin-bottom: 0.55rem;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    .notice-list {
+        margin-bottom: 0;
+        padding-left: 1.15rem;
+        font-size: 0.86rem;
+        color: #5A4232;
+    }
+
+        .notice-list li {
+            margin-bottom: 0.35rem;
+        }
+
+            .notice-list li:last-child {
+                margin-bottom: 0;
+            }
+
+    /* Account to Delete Box */
+    .account-delete-box {
+        background-color: #F6EFE6;
+        border: 1px solid #EAE0D2;
+        border-radius: 12px;
+        padding: 0.8rem 1.15rem;
+        margin-bottom: 1rem;
+    }
+
+    .account-delete-label {
+        color: #8C7868;
+        font-size: 0.78rem;
+        font-weight: 600;
+        margin-bottom: 0.15rem;
+    }
+
+    .account-delete-email {
+        color: #4A2E1B;
+        font-weight: 800;
+        font-size: 0.95rem;
+    }
+
+    /* Verification Input Box */
+    .confirm-verify-box {
+        background-color: #FDF9F3;
+        border: 1.5px dashed #DFD5C5;
+        border-radius: 12px;
+        padding: 0.9rem 1.15rem;
+        margin-bottom: 1.4rem;
+    }
+
+    .confirm-verify-label {
+        color: #4A2E1B;
+        font-size: 0.84rem;
+        font-weight: 700;
+        margin-bottom: 0.45rem;
+        display: block;
+    }
+
+    .confirm-keyword {
+        background-color: #FDECEA;
+        color: #C3413D;
+        font-weight: 800;
+        padding: 0.1rem 0.45rem;
+        border-radius: 6px;
+        letter-spacing: 0.5px;
+    }
+
+    .confirm-verify-input {
+        background-color: #FFFFFF;
+        border: 1.5px solid #DFD5C5;
+        border-radius: 10px;
+        padding: 0.55rem 0.9rem;
+        color: #4A2E1B;
+        font-weight: 700;
+        font-size: 0.92rem;
+        width: 100%;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+        .confirm-verify-input:focus {
+            outline: none;
+            border-color: #D9534F;
+            box-shadow: 0 0 0 0.18rem rgba(217, 83, 79, 0.16);
+        }
+
+        .confirm-verify-input.is-matched {
+            border-color: #1E8E93;
+            background-color: #F2FAFB;
+        }
+
+    /* Bottom Action Buttons */
+    .delete-btn-group {
+        display: flex;
+        gap: 0.85rem;
+    }
+
+        .delete-btn-group > button,
+        .delete-btn-group > a {
+            flex: 1 1 0;
+            min-width: 0;
+            height: 46px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            text-decoration: none;
+            padding: 0 1rem;
+            transition: all 0.2s ease;
+        }
+
+    .btn-pill-danger {
+        background-color: #D9534F;
+        color: #FFFFFF;
+        border: 2px solid #D9534F;
+        cursor: pointer;
+    }
+
+        .btn-pill-danger:hover:not(:disabled) {
+            background-color: #C3413D;
+            border-color: #C3413D;
+            color: #FFFFFF;
+        }
+
+        .btn-pill-danger:disabled {
+            background-color: #E8A6A4;
+            border-color: #E8A6A4;
+            color: #FFFFFF;
+            cursor: not-allowed;
+            opacity: 0.75;
+        }
+
+    .btn-pill-keep {
+        background-color: #FAF6F0;
+        color: #4A2E1B;
+        border: 1.5px solid #DFD5C5;
+    }
+
+        .btn-pill-keep:hover {
+            background-color: #EFE8DC;
+            border-color: #4A2E1B;
+            color: #4A2E1B;
+        }
+
+    /* Scattered Paw Prints */
+    .paw-img {
+        position: absolute;
+        pointer-events: none;
+        user-select: none;
+        z-index: 1;
+    }
+
+    /* Flanking Dog (Left) and Cat (Right) */
+    .deco-dog-left {
+        position: absolute;
+        bottom: -8px;
+        left: -175px;
+        width: 190px;
+        pointer-events: none;
+        user-select: none;
+        z-index: 3;
+    }
+
+    .deco-cat-right {
+        position: absolute;
+        bottom: -6px;
+        right: -175px;
+        width: 185px;
+        pointer-events: none;
+        user-select: none;
+        z-index: 3;
+    }
+</style>
+
+<div class="profile-page-wrapper">
+    <div class="profile-stage">
+
+        <!-- Left-Side Arc of Paw Prints -->
+        <img src="~/images/Brown_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 4px; left: -65px; transform: rotate(-20deg);" />
+        <img src="~/images/Cream_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: -14px; left: 42px; transform: rotate(-12deg);" />
+        <img src="~/images/Yellow_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 28px; top: 64px; left: 2px; transform: rotate(-24deg);" />
+        <img src="~/images/Blue_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 42px; left: 108px; transform: rotate(-15deg);" />
+
+        <!-- Right-Side Arc of Paw Prints -->
+        <img src="~/images/Blue_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 42px; right: 108px; transform: rotate(15deg);" />
+        <img src="~/images/Cream_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: -14px; right: 42px; transform: rotate(12deg);" />
+        <img src="~/images/Yellow_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 28px; top: 64px; right: 2px; transform: rotate(24deg);" />
+        <img src="~/images/Brown_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 4px; right: -65px; transform: rotate(20deg);" />
+
+        <!-- Page Heading Outside Card -->
+        <h1 class="profile-title">Delete Account</h1>
+
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show rounded-4 mb-5" role="alert">
+                @TempData["ErrorMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        <!-- Dog Sitting on Bottom-Left -->
+        <img src="~/images/Logo_Dog.png"
+             alt=""
+             class="deco-dog-left d-none d-md-block" />
+
+        <!-- Rounded Confirmation Card -->
+        <div class="profile-card">
+
+            <!-- Overlapping Circular Avatar + Customer Pill -->
+            <div class="delete-avatar-wrap">
+                <img src="@profilePhoto"
+                     alt="Profile Picture"
+                     class="profile-avatar-overlap" />
+                <span class="customer-pill-badge">Customer</span>
             </div>
 
-        </form>
+            <div class="delete-subtitle">
+                Are you sure you want to delete your account?
+            </div>
+
+            <!-- Important Notice Box -->
+            <div class="notice-box">
+                <div class="notice-heading">
+                    <span>&#9888;&#65039;</span>
+                    <span>Important Notice</span>
+                </div>
+                <ul class="notice-list">
+                    <li>You will no longer be able to log in.</li>
+                    <li>Your previous appointment records will be retained.</li>
+                    <li>Your previous payment records will be retained.</li>
+                    <li>You can register again using the same email address.</li>
+                </ul>
+            </div>
+
+            <!-- Account Email Display -->
+            <div class="account-delete-box">
+                <div class="account-delete-label">Account to Delete</div>
+                <div class="account-delete-email">@Model.email</div>
+            </div>
+
+            <!-- Confirm Delete Form & Keep Account Link -->
+            <form asp-controller="CustomerProfile"
+                  asp-action="DeleteConfirmed"
+                  method="post"
+                  class="m-0">
+                @Html.AntiForgeryToken()
+
+                <!-- Type CONFIRM Verification Box -->
+                <div class="confirm-verify-box">
+                    <label for="confirmTextInput" class="confirm-verify-label">
+                        Type <span class="confirm-keyword">CONFIRM</span> below to enable account deletion:
+                    </label>
+                    <input type="text"
+                           id="confirmTextInput"
+                           name="confirmText"
+                           class="confirm-verify-input"
+                           placeholder="Type CONFIRM here..."
+                           autocomplete="off"
+                           oninput="checkDeleteConfirmation(this)" />
+                </div>
+
+                <div class="delete-btn-group">
+                    <button type="submit"
+                            id="btnConfirmDelete"
+                            class="btn-pill-danger"
+                            disabled>
+                        Yes, Delete My Account
+                    </button>
+
+                    <a asp-controller="Account"
+                       asp-action="Profile"
+                       class="btn-pill-keep">
+                        Cancel / Keep Account
+                    </a>
+                </div>
+            </form>
+
+        </div>
+
+        <!-- Cat Sitting on Bottom-Right -->
+        <img src="~/images/Logo_Cat.png"
+             alt=""
+             class="deco-cat-right d-none d-md-block" />
 
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        function checkDeleteConfirmation(input) {
+            const deleteBtn = document.getElementById('btnConfirmDelete');
+            const isValid = input.value.trim().toUpperCase() === 'CONFIRM';
+
+            deleteBtn.disabled = !isValid;
+            input.classList.toggle('is-matched', isValid);
+        }
+    </script>
+}

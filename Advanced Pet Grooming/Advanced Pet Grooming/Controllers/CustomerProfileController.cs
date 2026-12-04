@@ -290,7 +290,7 @@ namespace Advanced_Pet_Grooming.Controllers
         // POST: Delete Customer Account
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult DeleteConfirmed()
+        public IActionResult DeleteConfirmed(string confirmText)
         {
             int? customerId = HttpContext.Session.GetInt32("UserId");
 
@@ -298,6 +298,13 @@ namespace Advanced_Pet_Grooming.Controllers
                 HttpContext.Session.GetString("UserRole") != "Customer")
             {
                 return RedirectToAction("Login", "Account");
+            }
+
+            if (string.IsNullOrWhiteSpace(confirmText) ||
+                !confirmText.Trim().Equals("CONFIRM", StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["ErrorMessage"] = "Please type CONFIRM to delete your account.";
+                return RedirectToAction("Delete");
             }
 
             var customer = _context.Customers
