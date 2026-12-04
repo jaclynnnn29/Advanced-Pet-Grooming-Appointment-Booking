@@ -29,10 +29,9 @@ namespace Advanced_Pet_Grooming.Controllers
             };
         }
 
-        // View Customer Profile
+        // Redirect /CustomerProfile directly to the unified /Account/Profile page
         public IActionResult Index()
         {
-            // Get logged-in Customer ID
             int? customerId = HttpContext.Session.GetInt32("UserId");
 
             if (customerId == null ||
@@ -41,16 +40,7 @@ namespace Advanced_Pet_Grooming.Controllers
                 return RedirectToAction("Login", "Account");
             }
 
-            // Retrieve current Customer profile
-            var customer = _context.Customers
-                .FirstOrDefault(c => c.customer_id == customerId);
-
-            if (customer == null || customer.account_status != "Active")
-            {
-                return RedirectToAction("Login", "Account");
-            }
-
-            return View(customer);
+            return RedirectToAction("Profile", "Account");
         }
 
         // GET: Edit Customer Profile
@@ -181,7 +171,8 @@ namespace Advanced_Pet_Grooming.Controllers
                 ? "/images/default-avatar.png"
                 : customer.profile_photo);
 
-            return RedirectToAction("Index");
+            TempData["SuccessMessage"] = "Profile updated successfully!";
+            return RedirectToAction("Profile", "Account");
         }
 
         // GET: Change Password
@@ -270,7 +261,7 @@ namespace Advanced_Pet_Grooming.Controllers
             await _context.SaveChangesAsync();
 
             TempData["SuccessMessage"] = "Password changed successfully!";
-            return RedirectToAction("Index");
+            return RedirectToAction("Profile", "Account");
         }
 
         // GET: Confirm Delete Account
