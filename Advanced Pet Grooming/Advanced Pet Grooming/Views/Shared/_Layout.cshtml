@@ -42,13 +42,6 @@
                             <a class="btn-outline-brown-pill" asp-controller="Announcements" asp-action="Index">Announcements</a>
                         </li>
 
-                        <!-- Dev Accounts Helper -->
-                        <li class="nav-item">
-                            <a class="btn-outline-brown-pill"
-                               asp-controller="DevAccounts"
-                               asp-action="Index">[Dev: Accounts]</a>
-                        </li>
-
                         @if (userId != null && !string.IsNullOrEmpty(userRole))
                         {
                             <!-- Profile Picture Dropdown (Role-Based Menu) -->
