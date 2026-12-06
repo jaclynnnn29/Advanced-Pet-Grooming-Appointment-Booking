@@ -4,272 +4,551 @@
     ViewData["Title"] = "Add New Pet";
 }
 
-<div class="container py-4">
+<style>
+    body {
+        background-color: #FAF8F3 !important;
+    }
 
-    <div class="mb-4">
-        <h2 class="fw-bold">Add New Pet</h2>
-        <p class="text-muted">
-            Please provide your pet's information below.
-        </p>
+    .pet-create-wrapper {
+        position: relative;
+        min-height: calc(100vh - 140px);
+        padding: 3rem 1rem 4.5rem;
+        overflow-x: hidden;
+    }
+
+    .pet-create-stage {
+        position: relative;
+        max-width: 760px;
+        margin: 0 auto;
+        z-index: 2;
+    }
+
+    .pet-create-title {
+        color: #4A2E1B;
+        font-weight: 800;
+        font-size: 2.15rem;
+        text-align: center;
+        margin-bottom: 0.35rem;
+        position: relative;
+        z-index: 2;
+    }
+
+    .pet-create-subtitle {
+        color: #6B5748;
+        font-size: 0.96rem;
+        font-weight: 600;
+        text-align: center;
+        margin-bottom: 2.4rem;
+        position: relative;
+        z-index: 2;
+    }
+
+    .pet-create-card {
+        position: relative;
+        background: #FFFFFF;
+        border-radius: 26px;
+        border-top: 6px solid #F5C76B;
+        box-shadow: 0 10px 30px rgba(74, 46, 27, 0.12);
+        padding: 2.25rem 2.5rem 2.5rem;
+        z-index: 2;
+    }
+
+    /* Section Header Pills */
+    .pg-section-heading {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        color: #4A2E1B;
+        font-weight: 800;
+        font-size: 1.05rem;
+        padding-bottom: 0.55rem;
+        margin-bottom: 1.15rem;
+        border-bottom: 2px solid #F3ECE2;
+    }
+
+    .pg-section-badge {
+        background-color: #1B9AAA;
+        color: #FFFFFF;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        font-size: 0.8rem;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .pg-section-block {
+        margin-bottom: 1.85rem;
+    }
+
+    /* Labels & Cream Inputs */
+    .pg-form-label {
+        color: #4A2E1B;
+        font-weight: 700;
+        font-size: 0.9rem;
+        margin-bottom: 0.4rem;
+        display: block;
+    }
+
+    .pg-required {
+        color: #D9534F;
+    }
+
+    .pg-input,
+    .pg-select,
+    .pg-textarea {
+        background-color: #F6EFE6;
+        border: 1.5px solid transparent;
+        border-radius: 12px;
+        padding: 0.65rem 1rem;
+        color: #4A2E1B;
+        font-size: 0.94rem;
+        width: 100%;
+        transition: all 0.2s ease;
+    }
+
+        .pg-input:focus,
+        .pg-select:focus,
+        .pg-textarea:focus {
+            outline: none;
+            background-color: #FFFFFF;
+            border-color: #1B9AAA;
+            box-shadow: 0 0 0 0.18rem rgba(27, 154, 170, 0.16);
+        }
+
+    /* Photo Upload Dropzone */
+    .pg-upload-box {
+        background-color: #F6EFE6;
+        border: 1.5px dashed #D3C4B0;
+        border-radius: 14px;
+        padding: 1.15rem 1.25rem;
+        transition: border-color 0.2s ease;
+    }
+
+        .pg-upload-box:hover {
+            border-color: #1B9AAA;
+        }
+
+    .pg-photo-preview-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-top: 0.85rem;
+    }
+
+    .pg-photo-thumb {
+        width: 78px;
+        height: 78px;
+        border-radius: 12px;
+        object-fit: cover;
+        border: 2px solid #1B9AAA;
+        background-color: #FFFFFF;
+    }
+
+    /* Action Buttons */
+    .pg-action-group {
+        display: flex;
+        gap: 0.9rem;
+        margin-top: 2rem;
+    }
+
+        .pg-action-group > button,
+        .pg-action-group > a {
+            flex: 1 1 0;
+            min-width: 0;
+            height: 48px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+    .btn-pill-teal {
+        background-color: #1B9AAA;
+        color: #FFFFFF;
+        border: 2px solid #1B9AAA;
+        cursor: pointer;
+    }
+
+        .btn-pill-teal:hover {
+            background-color: #157D8A;
+            border-color: #157D8A;
+            color: #FFFFFF;
+        }
+
+    .btn-pill-outline-brown {
+        background-color: #FAF6F0;
+        color: #4A2E1B;
+        border: 1.5px solid #DFD5C5;
+    }
+
+        .btn-pill-outline-brown:hover {
+            background-color: #EFE8DC;
+            border-color: #4A2E1B;
+            color: #4A2E1B;
+        }
+
+    /* Paw Prints & Flanking Mascots */
+    .paw-img {
+        position: absolute;
+        pointer-events: none;
+        user-select: none;
+        z-index: 1;
+    }
+
+    .deco-dog-left {
+        position: absolute;
+        bottom: -8px;
+        left: -175px;
+        width: 190px;
+        pointer-events: none;
+        user-select: none;
+        z-index: 3;
+    }
+
+    .deco-cat-right {
+        position: absolute;
+        bottom: -6px;
+        right: -175px;
+        width: 185px;
+        pointer-events: none;
+        user-select: none;
+        z-index: 3;
+    }
+
+    @@media (max-width: 767.98px) {
+        .pet-create-card {
+            padding: 1.75rem 1.35rem 2rem;
+        }
+    }
+</style>
+
+<div class="pet-create-wrapper">
+    <div class="pet-create-stage">
+
+        <!-- Left-Side Arc of Paw Prints -->
+        <img src="~/images/Brown_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 4px; left: -55px; transform: rotate(-20deg);" />
+        <img src="~/images/Cream_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: -14px; left: 52px; transform: rotate(-12deg);" />
+        <img src="~/images/Yellow_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 28px; top: 64px; left: 12px; transform: rotate(-24deg);" />
+        <img src="~/images/Blue_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 42px; left: 118px; transform: rotate(-15deg);" />
+
+        <!-- Right-Side Arc of Paw Prints -->
+        <img src="~/images/Blue_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 42px; right: 118px; transform: rotate(15deg);" />
+        <img src="~/images/Cream_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: -14px; right: 52px; transform: rotate(12deg);" />
+        <img src="~/images/Yellow_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 28px; top: 64px; right: 12px; transform: rotate(24deg);" />
+        <img src="~/images/Brown_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 4px; right: -55px; transform: rotate(20deg);" />
+
+        <h1 class="pet-create-title">Add New Pet</h1>
+        <p class="pet-create-subtitle">Please provide your pet's information below.</p>
+
+        <!-- Flanking Mascots -->
+        <img src="~/images/Logo_Dog.png" alt="" class="deco-dog-left d-none d-lg-block" />
+
+        <div class="pet-create-card">
+            <form asp-controller="Pet"
+                  asp-action="Create"
+                  method="post"
+                  enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-4 mb-4"></div>
+
+                <!-- 1. Basic Information -->
+                <div class="pg-section-block">
+                    <div class="pg-section-heading">
+                        <span class="pg-section-badge">1</span>
+                        <span>Basic Information</span>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="pet_name" class="pg-form-label">
+                                Pet Name <span class="pg-required">*</span>
+                            </label>
+                            <input asp-for="pet_name" class="pg-input" placeholder="Enter pet name" />
+                            <span asp-validation-for="pet_name" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="pet_type" class="pg-form-label">
+                                Pet Type <span class="pg-required">*</span>
+                            </label>
+                            <select asp-for="pet_type" class="pg-select">
+                                <option value="">-- Select Pet Type --</option>
+                                <option value="Dog">Dog</option>
+                                <option value="Cat">Cat</option>
+                            </select>
+                            <span asp-validation-for="pet_type" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="breed" class="pg-form-label">Breed</label>
+                            <input asp-for="breed" class="pg-input" placeholder="Enter breed" />
+                            <span asp-validation-for="breed" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="gender" class="pg-form-label">
+                                Gender <span class="pg-required">*</span>
+                            </label>
+                            <select asp-for="gender" class="pg-select">
+                                <option value="">-- Select Gender --</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                            </select>
+                            <span asp-validation-for="gender" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="age" class="pg-form-label">
+                                Age (Years) <span class="pg-required">*</span>
+                            </label>
+                            <input asp-for="age" type="number" min="0" class="pg-input" placeholder="Enter age" />
+                            <span asp-validation-for="age" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="size_category" class="pg-form-label">
+                                Pet Size <span class="pg-required">*</span>
+                            </label>
+                            <select asp-for="size_category" class="pg-select">
+                                <option value="">-- Select Pet Size --</option>
+                                <option value="Small">Small</option>
+                                <option value="Medium">Medium</option>
+                                <option value="Large">Large</option>
+                            </select>
+                            <span asp-validation-for="size_category" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Vaccination Information -->
+                <div class="pg-section-block">
+                    <div class="pg-section-heading">
+                        <span class="pg-section-badge">2</span>
+                        <span>Vaccination Information</span>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label asp-for="vaccine_name" class="pg-form-label">Vaccine Name</label>
+                            <input asp-for="vaccine_name"
+                                   list="vaccineOptions"
+                                   class="pg-input"
+                                   placeholder="Select or enter vaccine" />
+                            <datalist id="vaccineOptions">
+                                <option value="Rabies"></option>
+                                <option value="DHPP"></option>
+                                <option value="FVRCP"></option>
+                                <option value="Bordetella"></option>
+                            </datalist>
+                            <span asp-validation-for="vaccine_name" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="vaccination_date" class="pg-form-label">Vaccination Date</label>
+                            <input asp-for="vaccination_date" type="date" class="pg-input" />
+                            <span asp-validation-for="vaccination_date" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="vaccination_expiry_date" class="pg-form-label">Expiry Date</label>
+                            <input asp-for="vaccination_expiry_date" type="date" class="pg-input" />
+                            <span asp-validation-for="vaccination_expiry_date" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Medical Information -->
+                <div class="pg-section-block">
+                    <div class="pg-section-heading">
+                        <span class="pg-section-badge">3</span>
+                        <span>Medical Information</span>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label asp-for="medical_record" class="pg-form-label mb-0">
+                                Medical Notes <span class="text-muted fw-normal">(Optional)</span>
+                            </label>
+                            <small id="medicalNotesCount" class="text-muted">0 / 1000</small>
+                        </div>
+                        <textarea asp-for="medical_record"
+                                  rows="3"
+                                  maxlength="1000"
+                                  class="pg-textarea"
+                                  placeholder="Enter medical conditions, allergies or special care needs (leave blank if none)"
+                                  oninput="updateCharCount(this, 'medicalNotesCount', 1000)"></textarea>
+                        <span asp-validation-for="medical_record" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label asp-for="pet_remark" class="pg-form-label mb-0">
+                                Pet Remark <span class="text-muted fw-normal">(Optional)</span>
+                            </label>
+                            <small id="petRemarkCount" class="text-muted">0 / 500</small>
+                        </div>
+                        <textarea asp-for="pet_remark"
+                                  rows="2"
+                                  maxlength="500"
+                                  class="pg-textarea"
+                                  placeholder="Enter pet personality or behaviour information (leave blank if none)"
+                                  oninput="updateCharCount(this, 'petRemarkCount', 500)"></textarea>
+                        <span asp-validation-for="pet_remark" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <!-- 4. Pet Photos -->
+                <div class="pg-section-block mb-0">
+                    <div class="pg-section-heading">
+                        <span class="pg-section-badge">4</span>
+                        <span>Pet Photos</span>
+                    </div>
+
+                    <div class="pg-upload-box">
+                        <label for="petPhotosInput" class="pg-form-label">Upload Pet Photos</label>
+                        <input type="file"
+                               id="petPhotosInput"
+                               name="photos"
+                               multiple
+                               accept=".jpg,.jpeg,.png,.webp"
+                               class="form-control bg-white border-0 rounded-3"
+                               onchange="previewSelectedPetPhotos(this)" />
+                        <div class="small text-muted mt-2">
+                            You can select multiple photos. Supported formats: JPG, JPEG, PNG and WEBP. Maximum 5MB per photo.
+                        </div>
+                        @if (ViewData.ModelState["photos"]?.Errors.Count > 0)
+                        {
+                            <div class="text-danger small mt-1">
+                                @ViewData.ModelState["photos"]!.Errors[0].ErrorMessage
+                            </div>
+                        }
+                        <div id="photoPreviewGrid" class="pg-photo-preview-grid"></div>
+                    </div>
+                </div>
+
+                <!-- Pill Action Buttons -->
+                <div class="pg-action-group">
+                    <button type="submit" class="btn-pill-teal">
+                        Add Pet
+                    </button>
+
+                    <a asp-controller="Pet"
+                       asp-action="Index"
+                       class="btn-pill-outline-brown">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <img src="~/images/Logo_Cat.png" alt="" class="deco-cat-right d-none d-lg-block" />
     </div>
-
-    <form asp-action="Create"
-          asp-controller="Pet"
-          method="post"
-          enctype="multipart/form-data">
-
-        @Html.AntiForgeryToken()
-
-        <div asp-validation-summary="ModelOnly"
-             class="text-danger mb-3"></div>
-
-        <!-- Basic Information -->
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-light">
-                <h5 class="mb-0">Basic Information</h5>
-            </div>
-
-            <div class="card-body">
-                <div class="row">
-
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="pet_name" class="form-label">
-                            Pet Name *
-                        </label>
-
-                        <input asp-for="pet_name"
-                               class="form-control"
-                               placeholder="Enter pet name" />
-
-                        <span asp-validation-for="pet_name"
-                              class="text-danger"></span>
-                    </div>
-
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="pet_type" class="form-label">
-                            Pet Type *
-                        </label>
-
-                        <select asp-for="pet_type" class="form-select">
-                            <option value="">-- Select Pet Type --</option>
-                            <option value="Dog">Dog</option>
-                            <option value="Cat">Cat</option>
-                        </select>
-
-                        <span asp-validation-for="pet_type"
-                              class="text-danger"></span>
-                    </div>
-
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="breed" class="form-label">
-                            Breed
-                        </label>
-
-                        <input asp-for="breed"
-                               class="form-control"
-                               placeholder="Enter breed" />
-
-                        <span asp-validation-for="breed"
-                              class="text-danger"></span>
-                    </div>
-
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="gender" class="form-label">
-                            Gender *
-                        </label>
-
-                        <select asp-for="gender" class="form-select">
-                            <option value="">-- Select Gender --</option>
-                            <option value="Male">Male</option>
-                            <option value="Female">Female</option>
-                        </select>
-
-                        <span asp-validation-for="gender"
-                              class="text-danger"></span>
-                    </div>
-
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="age" class="form-label">
-                            Age (Years) *
-                        </label>
-
-                        <input asp-for="age"
-                               type="number"
-                               min="0"
-                               class="form-control"
-                               placeholder="Enter age" />
-
-                        <span asp-validation-for="age"
-                              class="text-danger"></span>
-                    </div>
-
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="size_category" class="form-label">Pet Size *</label>
-                        <select asp-for="size_category" class="form-select">
-                            <option value="">-- Select Pet Size --</option>
-                            <option value="Small">Small (1–10 kg)</option>
-                            <option value="Medium">Medium (11–29 kg)</option>
-                            <option value="Large">Large (30 kg and above)</option>
-                        </select>
-                        <span asp-validation-for="size_category" class="text-danger"></span>
-                    </div>
-
-                </div>
-            </div>
-        </div>
-
-        
-        <div class="card shadow-sm mb-4">
-
-            <div class="card-header bg-light">
-                <h5 class="mb-0">Vaccination Information</h5>
-            </div>
-
-            <div class="card-body">
-
-                <div class="row">
-
-                    
-                    <div class="col-md-4 mb-3">
-                        <label asp-for="vaccine_name" class="form-label">
-                            Vaccine Name
-                        </label>
-
-                        <input asp-for="vaccine_name"
-                               class="form-control"
-                               list="vaccineOptions"
-                               placeholder="Select or enter vaccine name" />
-
-                        <datalist id="vaccineOptions">
-                            <option value="Rabies Vaccine"></option>
-                            <option value="DHPP Vaccine"></option>
-                            <option value="Bordetella Vaccine"></option>
-                            <option value="Leptospirosis Vaccine"></option>
-                            <option value="FVRCP Vaccine"></option>
-                            <option value="FeLV Vaccine"></option>
-                        </datalist>
-
-                        <span asp-validation-for="vaccine_name"
-                              class="text-danger"></span>
-                    </div>
-
-
-                    <div class="col-md-4 mb-3">
-                        <label asp-for="vaccination_date" class="form-label">
-                            Vaccination Date
-                        </label>
-
-                        <input asp-for="vaccination_date"
-                               type="date"
-                               class="form-control" />
-
-                        <span asp-validation-for="vaccination_date"
-                              class="text-danger"></span>
-                    </div>
-
-                    <div class="col-md-4 mb-3">
-                        <label asp-for="vaccination_expiry_date" class="form-label">
-                            Expiry Date
-                        </label>
-
-                        <input asp-for="vaccination_expiry_date"
-                               type="date"
-                               class="form-control" />
-
-                        <span asp-validation-for="vaccination_expiry_date"
-                              class="text-danger"></span>
-                    </div>
-
-                </div>
-
-            </div>
-        </div>
-
-
-        <!-- Medical Information -->
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-light">
-                <h5 class="mb-0">Medical Information</h5>
-            </div>
-
-            <div class="card-body">
-
-                <div class="mb-3">
-                    <label asp-for="medical_record"
-                           class="form-label">
-                        Medical Notes
-                    </label>
-
-                    <textarea asp-for="medical_record"
-                              class="form-control"
-                              rows="3"
-                              maxlength="200"
-                              placeholder="Enter medical conditions, allergies or special care needs"></textarea>
-
-                    <span asp-validation-for="medical_record"
-                          class="text-danger"></span>
-                </div>
-
-                <div class="mb-3">
-                    <label asp-for="pet_remark"
-                           class="form-label">
-                        Pet Remark
-                    </label>
-
-                    <textarea asp-for="pet_remark"
-                              class="form-control"
-                              rows="3"
-                              maxlength="200"
-                              placeholder="Enter pet personality or behaviour information"></textarea>
-
-                    <span asp-validation-for="pet_remark"
-                          class="text-danger"></span>
-                </div>
-
-            </div>
-        </div>
-
-        <!-- Pet Photos -->
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-light">
-                <h5 class="mb-0">Pet Photos</h5>
-            </div>
-
-            <div class="card-body">
-
-                <label class="form-label">
-                    Upload Pet Photos
-                </label>
-
-                <input type="file"
-                       name="photos"
-                       class="form-control"
-                       accept=".jpg,.jpeg,.png,.webp"
-                       multiple />
-
-                <small class="text-muted">
-                    You can select multiple photos.
-                    Supported formats: JPG, JPEG, PNG and WEBP.
-                    Maximum 5MB per photo.
-                </small>
-
-            </div>
-        </div>
-
-        <!-- Buttons -->
-        <div class="d-flex justify-content-end gap-2 mb-4">
-
-            <a asp-action="Index"
-               asp-controller="Pet"
-               class="btn btn-outline-secondary">
-                Cancel
-            </a>
-
-            <button type="submit" class="btn btn-primary">
-                Add Pet
-            </button>
-
-        </div>
-
-    </form>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function previewSelectedPetPhotos(input) {
+            const grid = document.getElementById('photoPreviewGrid');
+            grid.innerHTML = '';
+
+            if (!input.files) return;
+
+            Array.from(input.files).forEach(file => {
+                if (!file.type.startsWith('image/')) return;
+
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    img.className = 'pg-photo-thumb';
+                    img.alt = file.name;
+                    grid.appendChild(img);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function updateCharCount(textarea, counterId, maxLen) {
+            const counter = document.getElementById(counterId);
+            if (counter) {
+                counter.textContent = `${textarea.value.length} / ${maxLen}`;
+            }
+        }
+
+        function updateCharCount(textarea, counterId, maxLen) {
+            const counter = document.getElementById(counterId);
+            if (!counter) return;
+
+            const currentLen = textarea.value.length;
+            counter.textContent = `${currentLen} / ${maxLen}`;
+
+            const isAtLimit = currentLen >= maxLen;
+            counter.classList.toggle('text-muted', !isAtLimit);
+            counter.classList.toggle('text-danger', isAtLimit);
+            counter.classList.toggle('fw-bold', isAtLimit);
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const medInput = document.getElementById('medical_record');
+            const remarkInput = document.getElementById('pet_remark');
+            if (medInput) updateCharCount(medInput, 'medicalNotesCount', 1000);
+            if (remarkInput) updateCharCount(remarkInput, 'petRemarkCount', 500);
+        });
+
+                document.addEventListener('DOMContentLoaded', function () {
+            const vaxDateInput = document.getElementById('vaccination_date');
+            const expiryDateInput = document.getElementById('vaccination_expiry_date');
+
+            if (vaxDateInput && expiryDateInput) {
+                vaxDateInput.addEventListener('change', function () {
+                    if (!this.value) {
+                        expiryDateInput.value = '';
+                        expiryDateInput.removeAttribute('min');
+                        return;
+                    }
+
+                    // Prevent picking an expiry date earlier than the vaccination date
+                    expiryDateInput.min = this.value;
+
+                    // Parse YYYY-MM-DD safely in local time and add 1 year
+                    const [year, month, day] = this.value.split('-').map(Number);
+                    const nextYearDate = new Date(year + 1, month - 1, day);
+
+                    // Handle leap-year edge case (e.g., Feb 29 -> Feb 28 next year)
+                    if (nextYearDate.getMonth() !== month - 1) {
+                        nextYearDate.setDate(0);
+                    }
+
+                    const yyyy = nextYearDate.getFullYear();
+                    const mm = String(nextYearDate.getMonth() + 1).padStart(2, '0');
+                    const dd = String(nextYearDate.getDate()).padStart(2, '0');
+
+                    expiryDateInput.value = `${yyyy}-${mm}-${dd}`;
+                });
+
+                // On Edit.cshtml, set the min attribute immediately if Vaccination Date already exists
+                if (vaxDateInput.value) {
+                    expiryDateInput.min = vaxDateInput.value;
+                }
+            }
+        });
+    </script>
+}

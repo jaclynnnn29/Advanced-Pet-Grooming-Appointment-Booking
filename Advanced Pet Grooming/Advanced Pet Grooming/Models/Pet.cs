@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -52,13 +53,21 @@ namespace Advanced_Pet_Grooming.Models
         public DateTime? vaccination_expiry_date { get; set; }
 
         // Medical Information
-        [StringLength(200)]
+        [StringLength(1000, ErrorMessage = "Medical notes cannot exceed 1000 characters.")]
+        [RegularExpression(@"^[a-zA-Z0-9\s.,!?'\""()\-:;\/&+#%]*$",
+                    ErrorMessage = "Medical notes may only contain letters, numbers, spaces, and normal punctuation.")]
         [Column("MedicalNotes")]
         public string? medical_record { get; set; }
 
-        [StringLength(200)]
+        [StringLength(500, ErrorMessage = "Pet remark cannot exceed 500 characters.")]
+        [RegularExpression(@"^[a-zA-Z0-9\s.,!?'\""()\-:;\/&+#%]*$",
+            ErrorMessage = "Pet remark may only contain letters, numbers, spaces, and normal punctuation.")]
         [Column("PetRemark")]
         public string? pet_remark { get; set; }
+
+        // Soft Delete Flag
+        [Column("IsDeleted")]
+        public bool is_deleted { get; set; } = false;
 
         // Navigation properties
         [ForeignKey("customer_id")]

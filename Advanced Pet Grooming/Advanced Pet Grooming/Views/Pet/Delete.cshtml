@@ -2,138 +2,432 @@
 
 @{
     ViewData["Title"] = "Delete Pet";
+    var firstPhoto = Model.PetPhotos?.FirstOrDefault();
+    var petPhotoUrl = firstPhoto != null && !string.IsNullOrEmpty(firstPhoto.PhotoPath)
+        ? firstPhoto.PhotoPath
+        : Url.Content("~/images/Pet_Default.png");
+
+    bool isVaccinated = Model.vaccination_expiry_date != null &&
+                        Model.vaccination_expiry_date.Value.Date >= DateTime.Today;
 }
 
-<div class="container py-4">
+<style>
+    body {
+        background-color: #FAF8F3 !important;
+    }
 
-    <!-- Page Header -->
-    <div class="mb-4">
-        <h2 class="fw-bold">Delete Pet</h2>
-        <p class="text-muted">
-            Review the pet information before deleting.
-        </p>
-    </div>
+    .pet-delete-wrapper {
+        position: relative;
+        min-height: calc(100vh - 140px);
+        padding: 3rem 1rem 4.5rem;
+        overflow-x: hidden;
+    }
 
-    <!-- Warning Message -->
-    <div class="alert alert-warning">
-        <strong>Warning!</strong>
-        Are you sure you want to delete this pet profile?
-    </div>
+    .pet-delete-stage {
+        position: relative;
+        max-width: 600px;
+        margin: 0 auto;
+        z-index: 2;
+    }
 
-    <!-- Pet Information -->
-    <div class="card shadow-sm mb-4">
+    .pet-delete-title {
+        color: #4A2E1B;
+        font-weight: 800;
+        font-size: 2.15rem;
+        text-align: center;
+        margin-bottom: 3.8rem;
+        position: relative;
+        z-index: 2;
+    }
 
-        <div class="card-header bg-light">
-            <h5 class="mb-0">Pet Information</h5>
-        </div>
+    .pet-delete-card {
+        position: relative;
+        background: #FFFFFF;
+        border-radius: 26px;
+        box-shadow: 0 10px 30px rgba(74, 46, 27, 0.12);
+        padding: 4.3rem 2.25rem 2.25rem;
+        z-index: 2;
+    }
 
-        <div class="card-body">
+    /* Overlapping Circular Pet Avatar + Vaccination Pill */
+    .pet-avatar-wrap {
+        position: absolute;
+        top: -55px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 110px;
+        height: 110px;
+        text-align: center;
+    }
 
-            <div class="row">
+    .pet-avatar-overlap {
+        width: 110px;
+        height: 110px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid #1B9AAA;
+        background-color: #FFFFFF;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
 
-                <!-- Pet Photo -->
-                <div class="col-md-4 mb-3">
+    .pet-vax-badge {
+        position: absolute;
+        bottom: -8px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-weight: 700;
+        font-size: 0.72rem;
+        padding: 0.18rem 0.85rem;
+        border-radius: 50px;
+        border: 2px solid #FFFFFF;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+        white-space: nowrap;
+        color: #FFFFFF;
+    }
 
-                    @if (Model.PetPhotos != null && Model.PetPhotos.Any())
-                    {
-                        <img src="@Model.PetPhotos.First().PhotoPath"
-                             alt="@Model.pet_name"
-                             class="img-fluid rounded"
-                             style="width:100%; height:220px; object-fit:cover;" />
-                    }
-                    else
-                    {
-                        <div class="bg-light d-flex align-items-center justify-content-center p-3 rounded"
-                             style="height: 220px;">
-                            <img src="~/images/Pet_Default.png"
-                                 alt="No Pet Photo"
-                                 style="max-height: 190px; max-width: 190px; object-fit: contain;" />
-                        </div>
-                    }
+    .badge-vax-valid {
+        background-color: #1B9AAA;
+    }
 
-                </div>
+    .badge-vax-expired {
+        background-color: #D9534F;
+    }
 
-                <!-- Pet Details -->
-                <div class="col-md-8">
+    .pet-delete-subtitle {
+        color: #6B5748;
+        font-size: 0.95rem;
+        font-weight: 600;
+        text-align: center;
+        margin-top: 0.45rem;
+        margin-bottom: 1.25rem;
+    }
 
-                    <h4 class="fw-bold">@Model.pet_name</h4>
+    /* Warning Notice Box */
+    .notice-box {
+        background-color: #F6EFE6;
+        border: 1px solid #EAE0D2;
+        border-radius: 14px;
+        padding: 1.05rem 1.3rem;
+        color: #4A2E1B;
+        margin-bottom: 1rem;
+    }
 
-                    <p>
-                        <strong>Pet Type:</strong>
-                        @Model.pet_type
-                    </p>
+    .notice-heading {
+        font-weight: 800;
+        font-size: 0.95rem;
+        margin-bottom: 0.45rem;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
 
-                    <p>
-                        <strong>Breed:</strong>
-                        @(Model.breed ?? "Not specified")
-                    </p>
+    .notice-list {
+        margin-bottom: 0;
+        padding-left: 1.15rem;
+        font-size: 0.86rem;
+        color: #5A4232;
+    }
 
-                    <p>
-                        <strong>Gender:</strong>
-                        @Model.gender
-                    </p>
+        .notice-list li {
+            margin-bottom: 0.3rem;
+        }
 
-                    <p>
-                        <strong>Age:</strong>
-                        @Model.age years
-                    </p>
+            .notice-list li:last-child {
+                margin-bottom: 0;
+            }
 
-                    <p>
-                        <strong>Weight:</strong>
-                        @Model.size_category kg
-                    </p>
+    /* Pet Summary Box */
+    .pet-summary-box {
+        background-color: #F6EFE6;
+        border: 1px solid #EAE0D2;
+        border-radius: 14px;
+        padding: 1rem 1.25rem;
+        margin-bottom: 1rem;
+    }
 
-                    <p>
-                        <strong>Pet Size:</strong>
-                        @Model.size_category
-                    </p>
+    .pet-summary-name {
+        color: #4A2E1B;
+        font-weight: 800;
+        font-size: 1.15rem;
+        margin-bottom: 0.65rem;
+        border-bottom: 1px solid #E5D9C8;
+        padding-bottom: 0.45rem;
+    }
 
-                    <p>
-                        <strong>Vaccination:</strong>
+    .pet-specs-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.45rem 1rem;
+        font-size: 0.88rem;
+        color: #5A4232;
+    }
 
-                        @if (Model.is_vaccinated)
-                        {
-                            <span class="badge bg-success">
-                                Vaccinated
-                            </span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-warning text-dark">
-                                Not Vaccinated
-                            </span>
-                        }
-                    </p>
+        .pet-specs-grid strong {
+            color: #4A2E1B;
+        }
 
-                </div>
+    /* Verification Input Box */
+    .confirm-verify-box {
+        background-color: #FDF9F3;
+        border: 1.5px dashed #DFD5C5;
+        border-radius: 12px;
+        padding: 0.9rem 1.15rem;
+        margin-bottom: 1.4rem;
+    }
 
+    .confirm-verify-label {
+        color: #4A2E1B;
+        font-size: 0.84rem;
+        font-weight: 700;
+        margin-bottom: 0.45rem;
+        display: block;
+    }
+
+    .confirm-keyword {
+        background-color: #FDECEA;
+        color: #C3413D;
+        font-weight: 800;
+        padding: 0.1rem 0.45rem;
+        border-radius: 6px;
+        letter-spacing: 0.5px;
+    }
+
+    .confirm-verify-input {
+        background-color: #FFFFFF;
+        border: 1.5px solid #DFD5C5;
+        border-radius: 10px;
+        padding: 0.55rem 0.9rem;
+        color: #4A2E1B;
+        font-weight: 700;
+        font-size: 0.92rem;
+        width: 100%;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+        .confirm-verify-input:focus {
+            outline: none;
+            border-color: #D9534F;
+            box-shadow: 0 0 0 0.18rem rgba(217, 83, 79, 0.16);
+        }
+
+        .confirm-verify-input.is-matched {
+            border-color: #1B9AAA;
+            background-color: #F2FAFB;
+        }
+
+    /* Bottom Action Buttons */
+    .delete-btn-group {
+        display: flex;
+        gap: 0.85rem;
+    }
+
+        .delete-btn-group > button,
+        .delete-btn-group > a {
+            flex: 1 1 0;
+            min-width: 0;
+            height: 46px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            text-decoration: none;
+            padding: 0 1rem;
+            transition: all 0.2s ease;
+        }
+
+    .btn-pill-danger {
+        background-color: #D9534F;
+        color: #FFFFFF;
+        border: 2px solid #D9534F;
+        cursor: pointer;
+    }
+
+        .btn-pill-danger:hover:not(:disabled) {
+            background-color: #C3413D;
+            border-color: #C3413D;
+            color: #FFFFFF;
+        }
+
+        .btn-pill-danger:disabled {
+            background-color: #E8A6A4;
+            border-color: #E8A6A4;
+            color: #FFFFFF;
+            cursor: not-allowed;
+            opacity: 0.75;
+        }
+
+    .btn-pill-keep {
+        background-color: #FAF6F0;
+        color: #4A2E1B;
+        border: 1.5px solid #DFD5C5;
+    }
+
+        .btn-pill-keep:hover {
+            background-color: #EFE8DC;
+            border-color: #4A2E1B;
+            color: #4A2E1B;
+        }
+
+    /* Scattered Paw Prints */
+    .paw-img {
+        position: absolute;
+        pointer-events: none;
+        user-select: none;
+        z-index: 1;
+    }
+
+    /* Flanking Dog (Left) and Cat (Right) */
+    .deco-dog-left {
+        position: absolute;
+        bottom: -8px;
+        left: -175px;
+        width: 190px;
+        pointer-events: none;
+        user-select: none;
+        z-index: 3;
+    }
+
+    .deco-cat-right {
+        position: absolute;
+        bottom: -6px;
+        right: -175px;
+        width: 185px;
+        pointer-events: none;
+        user-select: none;
+        z-index: 3;
+    }
+</style>
+
+<div class="pet-delete-wrapper">
+    <div class="pet-delete-stage">
+
+        <!-- Left-Side Arc of Paw Prints -->
+        <img src="~/images/Brown_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 4px; left: -65px; transform: rotate(-20deg);" />
+        <img src="~/images/Cream_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: -14px; left: 42px; transform: rotate(-12deg);" />
+        <img src="~/images/Yellow_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 28px; top: 64px; left: 2px; transform: rotate(-24deg);" />
+        <img src="~/images/Blue_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 42px; left: 108px; transform: rotate(-15deg);" />
+
+        <!-- Right-Side Arc of Paw Prints -->
+        <img src="~/images/Blue_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 42px; right: 108px; transform: rotate(15deg);" />
+        <img src="~/images/Cream_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: -14px; right: 42px; transform: rotate(12deg);" />
+        <img src="~/images/Yellow_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 28px; top: 64px; right: 2px; transform: rotate(24deg);" />
+        <img src="~/images/Brown_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 4px; right: -65px; transform: rotate(20deg);" />
+
+        <h1 class="pet-delete-title">Delete Pet</h1>
+
+        <!-- Dog Sitting on Bottom-Left -->
+        <img src="~/images/Logo_Dog.png" alt="" class="deco-dog-left d-none d-md-block" />
+
+        <div class="pet-delete-card">
+
+            <!-- Overlapping Circular Pet Photo + Vaccination Status Badge -->
+            <div class="pet-avatar-wrap">
+                <img src="@petPhotoUrl"
+                     alt="@Model.pet_name"
+                     class="pet-avatar-overlap" />
+
+                @if (isVaccinated)
+                {
+                    <span class="pet-vax-badge badge-vax-valid">Vaccinated</span>
+                }
+                else
+                {
+                    <span class="pet-vax-badge badge-vax-expired">Vaccination Expired</span>
+                }
             </div>
 
+            <div class="pet-delete-subtitle">
+                Are you sure you want to delete this pet profile?
+            </div>
+
+            <!-- Warning Box -->
+            <div class="notice-box">
+                <div class="notice-heading">
+                    <span>&#9888;&#65039;</span>
+                    <span>Important Notice</span>
+                </div>
+                <ul class="notice-list">
+                    <li>This pet profile will be removed from your active pets list.</li>
+                    <li>Existing historical appointment records will remain intact.</li>
+                </ul>
+            </div>
+
+            <!-- Pet Details Summary -->
+            <div class="pet-summary-box">
+                <div class="pet-summary-name">@Model.pet_name</div>
+                <div class="pet-specs-grid">
+                    <div><strong>Pet Type:</strong> @Model.pet_type</div>
+                    <div><strong>Breed:</strong> @Model.breed</div>
+                    <div><strong>Gender:</strong> @Model.gender</div>
+                    <div><strong>Age:</strong> @Model.age years</div>
+                    <div><strong>Pet Size:</strong> @Model.size_category</div>
+                </div>
+            </div>
+
+            <!-- Confirm Delete Form -->
+            <form asp-controller="Pet"
+                  asp-action="Delete"
+                  asp-route-id="@Model.pet_id"
+                  method="post"
+                  class="m-0">
+                @Html.AntiForgeryToken()
+
+                <div class="confirm-verify-box">
+                    <label for="confirmPetDeleteInput" class="confirm-verify-label">
+                        Type <span class="confirm-keyword">CONFIRM</span> below to enable deletion:
+                    </label>
+                    <input type="text"
+                           id="confirmPetDeleteInput"
+                           name="confirmText"
+                           class="confirm-verify-input"
+                           placeholder="Type CONFIRM here..."
+                           autocomplete="off"
+                           oninput="checkPetDeleteConfirmation(this)" />
+                </div>
+
+                <div class="delete-btn-group">
+                    <button type="submit"
+                            id="btnConfirmPetDelete"
+                            class="btn-pill-danger"
+                            disabled>
+                        Confirm Delete
+                    </button>
+
+                    <a asp-controller="Pet"
+                       asp-action="Index"
+                       class="btn-pill-keep">
+                        Cancel / Keep Pet
+                    </a>
+                </div>
+            </form>
+
         </div>
+
+        <!-- Cat Sitting on Bottom-Right -->
+        <img src="~/images/Logo_Cat.png" alt="" class="deco-cat-right d-none d-md-block" />
+
     </div>
-
-    <!-- Delete Confirmation -->
-    <form asp-action="Delete"
-          asp-controller="Pet"
-          asp-route-id="@Model.pet_id"
-          method="post">
-
-        @Html.AntiForgeryToken()
-
-        <div class="d-flex justify-content-end gap-2">
-
-            <a asp-action="Index"
-               class="btn btn-outline-secondary">
-                Cancel
-            </a>
-
-            <button type="submit"
-                    class="btn btn-danger">
-                Confirm Delete
-            </button>
-
-        </div>
-
-    </form>
-
 </div>
+
+@section Scripts {
+    <script>
+        function checkPetDeleteConfirmation(input) {
+            const deleteBtn = document.getElementById('btnConfirmPetDelete');
+            const isValid = input.value.trim().toUpperCase() === 'CONFIRM';
+
+            deleteBtn.disabled = !isValid;
+            input.classList.toggle('is-matched', isValid);
+        }
+    </script>
+}

@@ -2,54 +2,235 @@
     ViewData["Title"] = "Logout";
 }
 
-<div class="container mt-5">
+<style>
+    body {
+        background-color: #FAF8F3 !important;
+    }
 
-    <div class="card shadow p-4 mx-auto"
-         style="max-width: 700px;">
+    .pg-auth-wrapper {
+        min-height: calc(100vh - 140px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2.5rem 1rem;
+    }
 
-        <h2 class="text-center text-danger mb-4">
-            Logout
-        </h2>
+    .pg-auth-card {
+        width: 100%;
+        max-width: 920px;
+        background-color: #FFFFFF;
+        border-radius: 26px;
+        border-top: 6px solid #F5C76B;
+        box-shadow: 0 12px 32px rgba(84, 57, 39, 0.1);
+        overflow: hidden;
+        display: flex;
+        flex-wrap: wrap;
+    }
 
-        <p class="text-center mb-4">
-            Are you sure you want to logout?
-        </p>
+    /* Left Brand Panel (Matches Login Page) */
+    .pg-brand-panel {
+        flex: 1 1 42%;
+        background-color: #F6EFE6;
+        padding: 3.5rem 2.75rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
 
-        <div class="alert alert-warning">
+    .pg-brand-title {
+        color: #4A2E1B;
+        font-weight: 800;
+        font-size: 2rem;
+        line-height: 1.1;
+        margin-bottom: 0.25rem;
+    }
 
-            <strong>Important:</strong>
+    .pg-brand-subtitle {
+        color: #1B9AAA;
+        font-weight: 800;
+        font-size: 0.78rem;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        margin-bottom: 2rem;
+    }
 
-            <ul class="mb-0 mt-2">
-                <li>You will be logged out of your account.</li>
-                <li>You will need to log in again to access your account.</li>
-            </ul>
+    .pg-brand-tagline {
+        color: #E2A93B;
+        font-weight: 800;
+        font-size: 1.85rem;
+        line-height: 1.2;
+        margin-bottom: 1rem;
+    }
 
+    .pg-brand-desc {
+        color: #6B5748;
+        font-size: 0.95rem;
+        line-height: 1.6;
+        margin-bottom: 0;
+    }
+
+    /* Right Confirmation Panel */
+    .pg-form-panel {
+        flex: 1 1 58%;
+        background-color: #FFFFFF;
+        padding: 3.5rem 3rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .pg-panel-heading {
+        color: #4A2E1B;
+        font-weight: 800;
+        font-size: 1.85rem;
+        margin-bottom: 0.35rem;
+    }
+
+    .pg-panel-subtext {
+        color: #7D6A5B;
+        font-size: 0.95rem;
+        margin-bottom: 1.6rem;
+    }
+
+    /* Cream Important Notice Box */
+    .pg-logout-notice {
+        background-color: #F6EFE6;
+        border: 1px solid #EAE0D2;
+        border-radius: 14px;
+        padding: 1.15rem 1.35rem;
+        color: #4A2E1B;
+        margin-bottom: 1.75rem;
+    }
+
+    .pg-logout-notice-title {
+        font-weight: 800;
+        font-size: 0.95rem;
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    .pg-logout-notice ul {
+        margin-bottom: 0;
+        padding-left: 1.2rem;
+        font-size: 0.88rem;
+        color: #5A4232;
+    }
+
+        .pg-logout-notice ul li {
+            margin-bottom: 0.3rem;
+        }
+
+            .pg-logout-notice ul li:last-child {
+                margin-bottom: 0;
+            }
+
+    /* Pill Action Buttons */
+    .pg-logout-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .btn-pg-logout {
+        width: 100%;
+        height: 48px;
+        background-color: #D9534F;
+        color: #FFFFFF;
+        border: none;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 0.96rem;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+    }
+
+        .btn-pg-logout:hover {
+            background-color: #C3413D;
+            color: #FFFFFF;
+        }
+
+    .btn-pg-stay {
+        width: 100%;
+        height: 46px;
+        background-color: #FAF6F0;
+        color: #4A2E1B;
+        border: 1.5px solid #DFD5C5;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 0.94rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+
+        .btn-pg-stay:hover {
+            background-color: #EFE8DC;
+            border-color: #4A2E1B;
+            color: #4A2E1B;
+        }
+
+    @@media (max-width: 767.98px) {
+        .pg-brand-panel {
+            padding: 2.25rem 1.75rem;
+        }
+
+        .pg-form-panel {
+            padding: 2.25rem 1.75rem;
+        }
+    }
+</style>
+
+<div class="pg-auth-wrapper">
+    <div class="pg-auth-card">
+
+        <!-- Left PickAGroom Brand Column -->
+        <div class="pg-brand-panel">
+            <div class="pg-brand-title">PickAGroom</div>
+            <div class="pg-brand-subtitle">Pet Grooming Services</div>
+
+            <div class="pg-brand-tagline">
+                Happy Pets,<br />Happy Owners!
+            </div>
+
+            <p class="pg-brand-desc">
+                A little care, a lot of love. Give your furry friends the grooming experience they deserve.
+            </p>
         </div>
 
-        <div class="d-flex gap-2 mt-3">
+        <!-- Right Logout Confirmation Column -->
+        <div class="pg-form-panel">
+            <h2 class="pg-panel-heading">See You Soon! &#128049;&#128054;</h2>
+            <p class="pg-panel-subtext">Are you sure you want to logout of your PickAGroom account?</p>
 
-            <form asp-controller="Account"
-                  asp-action="Logout"
-                  method="post"
-                  class="flex-fill">
+            <div class="pg-logout-notice">
+                <div class="pg-logout-notice-title">
+                    <span>&#9888;&#65039;</span>
+                    <span>Important:</span>
+                </div>
+                <ul>
+                    <li>You will be logged out of your account.</li>
+                    <li>You will need to log in again to access your account.</li>
+                </ul>
+            </div>
 
+            <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
                 @Html.AntiForgeryToken()
 
-                <button type="submit"
-                        class="btn btn-danger w-100">
-                    Yes, Logout
-                </button>
+                <div class="pg-logout-actions">
+                    <button type="submit" class="btn-pg-logout">
+                        Yes, Logout
+                    </button>
 
+                    <a asp-controller="Home" asp-action="Index" class="btn-pg-stay">
+                        Cancel
+                    </a>
+                </div>
             </form>
-
-            <a asp-controller="CustomerProfile"
-               asp-action="Index"
-               class="btn btn-secondary flex-fill">
-                Cancel
-            </a>
-
         </div>
 
     </div>
-
 </div>

@@ -337,7 +337,6 @@
                      style="width: 26px; height: 26px; object-fit: contain;" />
                 <span>Edit Pet Profile</span>
             </h3>
-            <a asp-action="Index" class="pg-back-link">&larr; Back to Pet List</a>
         </div>
 
         <div class="d-flex align-items-center gap-2">
@@ -634,21 +633,41 @@
                         </div>
                     </div>
 
-                    <!-- 3. Medical & Behavioral Notes -->
+                    <!-- 3. Medical Information -->
                     <div class="pg-form-section">
                         <h6 class="pg-section-heading">
-                            <span>&#129658;</span> Medical &amp; Behavioral Notes
+                            <span>&#129658;</span> Medical Information
                         </h6>
 
                         <div class="mb-3">
-                            <label asp-for="medical_record" class="pg-label">Medical Notes</label>
-                            <textarea asp-for="medical_record" rows="2" class="form-control pg-textarea"></textarea>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label asp-for="medical_record" class="pg-label mb-0">
+                                    Medical Notes <span class="text-muted fw-normal">(Optional)</span>
+                                </label>
+                                <small id="medicalNotesCount" class="text-muted">0 / 1000</small>
+                            </div>
+                            <textarea asp-for="medical_record"
+                                      rows="3"
+                                      maxlength="1000"
+                                      class="form-control pg-textarea"
+                                      placeholder="Enter medical conditions, allergies or special care needs (leave blank if none)"
+                                      oninput="updateCharCount(this, 'medicalNotesCount', 1000)"></textarea>
                             <span asp-validation-for="medical_record" class="text-danger small"></span>
                         </div>
 
                         <div>
-                            <label asp-for="pet_remark" class="pg-label">Pet Remark</label>
-                            <textarea asp-for="pet_remark" rows="2" class="form-control pg-textarea"></textarea>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label asp-for="pet_remark" class="pg-label mb-0">
+                                    Pet Remark <span class="text-muted fw-normal">(Optional)</span>
+                                </label>
+                                <small id="petRemarkCount" class="text-muted">0 / 500</small>
+                            </div>
+                            <textarea asp-for="pet_remark"
+                                      rows="3"
+                                      maxlength="500"
+                                      class="form-control pg-textarea"
+                                      placeholder="Enter pet personality or behaviour information (leave blank if none)"
+                                      oninput="updateCharCount(this, 'petRemarkCount', 500)"></textarea>
                             <span asp-validation-for="pet_remark" class="text-danger small"></span>
                         </div>
                     </div>
@@ -658,14 +677,80 @@
 
         <!-- Bottom Centered Cancel & Save Changes Buttons -->
         <div class="d-flex justify-content-center align-items-center gap-3 mt-4 pt-2">
-            <a asp-action="Index" class="btn-pg-cancel">Cancel</a>
             <button type="submit" form="editPetForm" class="btn-pg-save">
                 Save Changes
-            </button>
+			</button>
+            <a asp-action="Index" class="btn-pg-cancel">Cancel</a>
         </div>
     </div>
 </div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        function updateCharCount(textarea, counterId, maxLen) {
+            const counter = document.getElementById(counterId);
+            if (counter) {
+                counter.textContent = `${textarea.value.length} / ${maxLen}`;
+            }
+        }
+
+        function updateCharCount(textarea, counterId, maxLen) {
+            const counter = document.getElementById(counterId);
+            if (!counter) return;
+
+            const currentLen = textarea.value.length;
+            counter.textContent = `${currentLen} / ${maxLen}`;
+
+            const isAtLimit = currentLen >= maxLen;
+            counter.classList.toggle('text-muted', !isAtLimit);
+            counter.classList.toggle('text-danger', isAtLimit);
+            counter.classList.toggle('fw-bold', isAtLimit);
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const medInput = document.getElementById('medical_record');
+            const remarkInput = document.getElementById('pet_remark');
+            if (medInput) updateCharCount(medInput, 'medicalNotesCount', 1000);
+            if (remarkInput) updateCharCount(remarkInput, 'petRemarkCount', 500);
+        });
+
+                document.addEventListener('DOMContentLoaded', function () {
+            const vaxDateInput = document.getElementById('vaccination_date');
+            const expiryDateInput = document.getElementById('vaccination_expiry_date');
+
+            if (vaxDateInput && expiryDateInput) {
+                vaxDateInput.addEventListener('change', function () {
+                    if (!this.value) {
+                        expiryDateInput.value = '';
+                        expiryDateInput.removeAttribute('min');
+                        return;
+                    }
+
+                    // Prevent picking an expiry date earlier than the vaccination date
+                    expiryDateInput.min = this.value;
+
+                    // Parse YYYY-MM-DD safely in local time and add 1 year
+                    const [year, month, day] = this.value.split('-').map(Number);
+                    const nextYearDate = new Date(year + 1, month - 1, day);
+
+                    // Handle leap-year edge case (e.g., Feb 29 -> Feb 28 next year)
+                    if (nextYearDate.getMonth() !== month - 1) {
+                        nextYearDate.setDate(0);
+                    }
+
+                    const yyyy = nextYearDate.getFullYear();
+                    const mm = String(nextYearDate.getMonth() + 1).padStart(2, '0');
+                    const dd = String(nextYearDate.getDate()).padStart(2, '0');
+
+                    expiryDateInput.value = `${yyyy}-${mm}-${dd}`;
+                });
+
+                // On Edit.cshtml, set the min attribute immediately if Vaccination Date already exists
+                if (vaxDateInput.value) {
+                    expiryDateInput.min = vaxDateInput.value;
+                }
+            }
+        });
+    </script>
 }

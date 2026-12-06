@@ -243,13 +243,17 @@ namespace Advanced_Pet_Grooming.Migrations
                         .HasColumnType("nvarchar(20)")
                         .HasColumnName("Gender");
 
+                    b.Property<bool>("is_deleted")
+                        .HasColumnType("bit")
+                        .HasColumnName("IsDeleted");
+
                     b.Property<bool>("is_vaccinated")
                         .HasColumnType("bit")
                         .HasColumnName("IsVaccinated");
 
                     b.Property<string>("medical_record")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
                         .HasColumnName("MedicalNotes");
 
                     b.Property<string>("pet_name")
@@ -259,8 +263,8 @@ namespace Advanced_Pet_Grooming.Migrations
                         .HasColumnName("PetName");
 
                     b.Property<string>("pet_remark")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
                         .HasColumnName("PetRemark");
 
                     b.Property<string>("pet_type")

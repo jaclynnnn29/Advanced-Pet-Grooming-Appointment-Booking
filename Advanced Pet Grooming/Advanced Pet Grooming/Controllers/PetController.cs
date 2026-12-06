@@ -31,7 +31,7 @@ namespace Advanced_Pet_Grooming.Controllers
             return HttpContext.Session.GetString("UserRole") == "Customer";
         }
 
-        // Get pet belonging to current Customer
+        // Get active pet belonging to current Customer
         private async Task<Pet?> GetCustomerPet(int id)
         {
             int? customerId = GetCustomerId();
@@ -45,7 +45,8 @@ namespace Advanced_Pet_Grooming.Controllers
                 .Include(p => p.PetPhotos)
                 .FirstOrDefaultAsync(p =>
                     p.pet_id == id &&
-                    p.customer_id == customerId.Value);
+                    p.customer_id == customerId.Value &&
+                    !p.is_deleted);
         }
 
         // Check uploaded photos
@@ -170,7 +171,7 @@ namespace Advanced_Pet_Grooming.Controllers
 
             var pets = _context.Pets
                 .Include(p => p.PetPhotos)
-                .Where(p => p.customer_id == customerId.Value);
+                .Where(p => p.customer_id == customerId.Value && !p.is_deleted);
 
             if (!string.IsNullOrWhiteSpace(searchString))
             {
@@ -303,7 +304,12 @@ namespace Advanced_Pet_Grooming.Controllers
                 return View(pet);
             }
 
+            // Trim optional medical & remark fields (store null if blank)
+            pet.medical_record = string.IsNullOrWhiteSpace(pet.medical_record) ? null : pet.medical_record.Trim();
+            pet.pet_remark = string.IsNullOrWhiteSpace(pet.pet_remark) ? null : pet.pet_remark.Trim();
+
             pet.customer_id = customerId.Value;
+            pet.is_deleted = false;
             pet.PetPhotos = new List<PetPhoto>();
 
             _context.Pets.Add(pet);
@@ -439,8 +445,9 @@ namespace Advanced_Pet_Grooming.Controllers
             existingPet.vaccination_date = pet.vaccination_date;
             existingPet.vaccination_expiry_date = pet.vaccination_expiry_date;
 
-            existingPet.medical_record = pet.medical_record;
-            existingPet.pet_remark = pet.pet_remark;
+            // Trim optional medical & remark fields (store null if blank)
+            existingPet.medical_record = string.IsNullOrWhiteSpace(pet.medical_record) ? null : pet.medical_record.Trim();
+            existingPet.pet_remark = string.IsNullOrWhiteSpace(pet.pet_remark) ? null : pet.pet_remark.Trim();
 
             var newPhotos = await SavePhotos(id, photos);
 
@@ -484,11 +491,18 @@ namespace Advanced_Pet_Grooming.Controllers
         [HttpPost]
         [ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int id)
+        public async Task<IActionResult> DeleteConfirmed(int id, string? confirmText)
         {
             if (!IsCustomer())
             {
                 return Forbid();
+            }
+
+            if (string.IsNullOrWhiteSpace(confirmText) ||
+                !confirmText.Trim().Equals("CONFIRM", StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["ErrorMessage"] = "Please type CONFIRM to delete this pet.";
+                return RedirectToAction(nameof(Delete), new { id });
             }
 
             var pet = await GetCustomerPet(id);
@@ -498,19 +512,8 @@ namespace Advanced_Pet_Grooming.Controllers
                 return NotFound();
             }
 
-            // Delete pet photos
-            if (pet.PetPhotos != null)
-            {
-                foreach (var photo in pet.PetPhotos)
-                {
-                    DeletePhotoFile(photo.PhotoPath);
-                }
-
-                _context.PetPhotos.RemoveRange(pet.PetPhotos);
-            }
-            // Delete pet
-            _context.Pets.Remove(pet);
-
+            // Soft Delete: Hide pet from active lists while preserving historical appointments
+            pet.is_deleted = true;
             await _context.SaveChangesAsync();
 
             TempData.Remove("ErrorMessage");
