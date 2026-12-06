@@ -1,0 +1,246 @@
+﻿@model Advanced_Pet_Grooming.Models.AdminDashboardViewModel
+
+@{
+    ViewData["Title"] = "Admin Dashboard";
+    var adminName = Context.Session.GetString("UserName") ?? "Admin";
+}
+
+<style>
+    .admin-dash-wrapper {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 2rem 1rem 3.5rem;
+    }
+
+    .admin-dash-title {
+        color: #4A2E1B;
+        font-weight: 800;
+        font-size: 2rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .admin-dash-subtitle {
+        color: #7A5C48;
+        font-size: 0.95rem;
+        margin-bottom: 0;
+    }
+
+    .admin-quick-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+    }
+
+    .btn-dash-teal {
+        background-color: #1E8E93;
+        color: #FFFFFF;
+        border: 2px solid #1E8E93;
+        border-radius: 50px;
+        padding: 0.5rem 1.2rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-decoration: none;
+    }
+
+        .btn-dash-teal:hover {
+            background-color: #167377;
+            border-color: #167377;
+            color: #FFFFFF;
+        }
+
+    .btn-dash-gold {
+        background-color: #F7C96E;
+        color: #4A2E1B;
+        border: 2px solid #F7C96E;
+        border-radius: 50px;
+        padding: 0.5rem 1.2rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-decoration: none;
+    }
+
+        .btn-dash-gold:hover {
+            background-color: #F3BC4F;
+            border-color: #F3BC4F;
+            color: #4A2E1B;
+        }
+
+    .btn-dash-outline {
+        background-color: #FFFFFF;
+        color: #4A2E1B;
+        border: 1.5px solid #4A2E1B;
+        border-radius: 50px;
+        padding: 0.5rem 1.2rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-decoration: none;
+    }
+
+        .btn-dash-outline:hover {
+            background-color: #4A2E1B;
+            color: #FFFFFF;
+        }
+
+    .kpi-card {
+        background: #FFFFFF;
+        border-radius: 20px;
+        padding: 1.35rem 1.5rem;
+        box-shadow: 0 8px 24px rgba(74, 46, 27, 0.08);
+        height: 100%;
+    }
+
+    .kpi-label {
+        color: #7A5C48;
+        font-size: 0.85rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    .kpi-value {
+        color: #4A2E1B;
+        font-size: 2rem;
+        font-weight: 800;
+        margin-top: 0.25rem;
+    }
+
+    .kpi-accent-box {
+        background-color: #F6EFE6;
+        border-radius: 14px;
+        padding: 1rem 1.25rem;
+        color: #4A2E1B;
+    }
+
+    .dash-panel {
+        background: #FFFFFF;
+        border-radius: 22px;
+        padding: 1.5rem;
+        box-shadow: 0 8px 24px rgba(74, 46, 27, 0.08);
+        margin-top: 1.75rem;
+    }
+
+    .dash-panel-heading {
+        color: #4A2E1B;
+        font-weight: 700;
+        font-size: 1.15rem;
+        margin-bottom: 1rem;
+    }
+</style>
+
+<div class="admin-dash-wrapper">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="admin-dash-title">Admin Dashboard</h1>
+            <p class="admin-dash-subtitle">Welcome back, @adminName — overview of PickAGroom operations.</p>
+        </div>
+
+        <div class="admin-quick-actions">
+            <a asp-controller="AdminStaff" asp-action="Index" class="btn-dash-teal">Manage Staff</a>
+            <a asp-controller="Appointment" asp-action="Index" class="btn-dash-gold">Appointments</a>
+            <a asp-controller="Announcements" asp-action="Index" class="btn-dash-outline">Announcements</a>
+            <a asp-controller="Account" asp-action="Profile" class="btn-dash-outline">My Profile</a>
+        </div>
+    </div>
+
+    <!-- Top Summary Cards -->
+    <div class="row g-3">
+        <div class="col-6 col-md-3">
+            <div class="kpi-card">
+                <div class="kpi-label">Active Customers</div>
+                <div class="kpi-value">@Model.TotalActiveCustomers</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="kpi-card">
+                <div class="kpi-label">Active Staff</div>
+                <div class="kpi-value">@Model.TotalActiveStaff</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="kpi-card">
+                <div class="kpi-label">Registered Pets</div>
+                <div class="kpi-value">@Model.TotalActivePets</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="kpi-card">
+                <div class="kpi-label">Active Announcements</div>
+                <div class="kpi-value">@Model.ActiveAnnouncements</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Appointment Breakdown Strip -->
+    <div class="dash-panel">
+        <h2 class="dash-panel-heading">Appointment Summary</h2>
+        <div class="row g-3 text-center">
+            <div class="col-6 col-md-3">
+                <div class="kpi-accent-box">
+                    <div class="small fw-bold">Total Bookings</div>
+                    <div class="fs-4 fw-bold">@Model.TotalAppointments</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="kpi-accent-box">
+                    <div class="small fw-bold">Pending</div>
+                    <div class="fs-4 fw-bold">@Model.PendingAppointments</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="kpi-accent-box">
+                    <div class="small fw-bold">Completed</div>
+                    <div class="fs-4 fw-bold">@Model.CompletedAppointments</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="kpi-accent-box">
+                    <div class="small fw-bold">Cancelled</div>
+                    <div class="fs-4 fw-bold">@Model.CancelledAppointments</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Appointments Table -->
+    <div class="dash-panel">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="dash-panel-heading mb-0">Recent Appointments</h2>
+            <a asp-controller="Appointment" asp-action="Index" class="btn-dash-outline">View All</a>
+        </div>
+
+        @if (Model.RecentAppointments.Any())
+        {
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr style="color: #4A2E1B;">
+                            <th>ID</th>
+                            <th>Pet</th>
+                            <th>Service Package</th>
+                            <th>Date &amp; Slot</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var appt in Model.RecentAppointments)
+                        {
+                            <tr>
+                                <td>#@appt.appointment_id</td>
+                                <td>@(appt.Pet?.pet_name ?? $"Pet #{appt.pet_id}")</td>
+                                <td>@appt.service_package</td>
+                                <td>@appt.appointment_date.ToString("dd MMM yyyy") (@appt.time_slot)</td>
+                                <td>@appt.booking_type</td>
+                                <td><span class="badge bg-info text-dark">@appt.appointment_status</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p class="text-muted mb-0">No appointments recorded yet.</p>
+        }
+    </div>
+</div>

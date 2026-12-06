@@ -20,6 +20,41 @@ namespace Advanced_Pet_Grooming.Controllers
             return HttpContext.Session.GetString("UserRole") == "Admin";
         }
 
+        // ADMIN DASHBOARD OVERVIEW
+        [HttpGet]
+        public async Task<IActionResult> Dashboard()
+        {
+            if (!IsAdmin()) return RedirectToAction("Login", "Account");
+
+            var today = DateTime.Today;
+
+            var vm = new AdminDashboardViewModel
+            {
+                TotalActiveCustomers = await _context.Customers.CountAsync(c => c.account_status == "Active"),
+                TotalActiveStaff = await _context.Staffs.CountAsync(s => s.account_status == "Active"),
+                TotalActivePets = await _context.Pets.CountAsync(p => !p.is_deleted),
+                TotalAppointments = await _context.Appointments.CountAsync(),
+                PendingAppointments = await _context.Appointments.CountAsync(a => a.appointment_status == "Pending"),
+                CompletedAppointments = await _context.Appointments.CountAsync(a => a.appointment_status == "Completed"),
+                CancelledAppointments = await _context.Appointments.CountAsync(a => a.appointment_status == "Cancelled"),
+                ActiveAnnouncements = await _context.Announcements.CountAsync(a =>
+                    a.start_date <= today && a.end_date >= today),
+                RecentAppointments = await _context.Appointments
+                    .Include(a => a.Customer)
+                    .Include(a => a.Pet)
+                    .OrderByDescending(a => a.appointment_id)
+                    .Take(5)
+                    .ToListAsync(),
+                ActiveAnnouncementList = await _context.Announcements
+                    .Where(a => a.start_date <= today && a.end_date >= today)
+                    .OrderByDescending(a => a.announcement_id)
+                    .Take(3)
+                    .ToListAsync()
+            };
+
+            return View("~/Views/AdminStaff/Dashboard.cshtml", vm);
+        }
+
         // 4.2 READ: View Staff & Groomer Profile Directory
         public async Task<IActionResult> Index(
             string? searchString,
@@ -242,4 +277,4 @@ namespace Advanced_Pet_Grooming.Controllers
             return RedirectToAction(nameof(Index));
         }
     }
-}
+}                              
