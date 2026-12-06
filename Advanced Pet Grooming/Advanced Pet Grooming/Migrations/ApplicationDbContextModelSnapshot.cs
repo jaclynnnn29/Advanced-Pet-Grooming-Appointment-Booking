@@ -350,6 +350,10 @@ namespace Advanced_Pet_Grooming.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("profile_photo")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
                     b.Property<string>("role")
                         .IsRequired()
                         .HasMaxLength(30)

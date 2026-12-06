@@ -1,15 +1,40 @@
 ﻿@model Advanced_Pet_Grooming.Models.Staff
 @{
     ViewData["Title"] = "Edit Staff / Groomer Profile";
+    var currentPhoto = string.IsNullOrEmpty(Model.profile_photo)
+        ? Url.Content("~/images/default-avatar.png")
+        : Model.profile_photo;
 }
 
 <div class="container mt-4" style="max-width: 650px;">
     <h2>Edit Staff / Groomer Profile</h2>
     <hr />
 
-    <form asp-action="Edit" method="post">
+    <form asp-action="Edit" method="post" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
         <input type="hidden" asp-for="staff_id" />
+        <input type="hidden" asp-for="profile_photo" />
         <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+        <!-- Profile Picture Upload & Preview -->
+        <div class="text-center mb-3">
+            <img id="staffPhotoPreview"
+                 src="@currentPhoto"
+                 alt="@Model.staff_name"
+                 class="rounded-circle border border-2 mb-2"
+                 style="width: 100px; height: 100px; object-fit: cover; border-color: #1B9AAA !important;" />
+
+            <div class="text-start mt-2">
+                <label for="profilePhoto" class="form-label fw-bold">Profile Picture (Optional)</label>
+                <input type="file"
+                       id="profilePhoto"
+                       name="profilePhoto"
+                       accept=".jpg,.jpeg,.png,.webp,.gif"
+                       class="form-control"
+                       onchange="previewStaffPhoto(this)" />
+                <small class="text-muted">Supported formats: JPG, PNG, WEBP, GIF.</small>
+            </div>
+        </div>
 
         <div class="mb-3">
             <label asp-for="staff_name" class="form-label fw-bold">Full Name</label>
@@ -54,3 +79,18 @@
         </div>
     </form>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function previewStaffPhoto(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    document.getElementById('staffPhotoPreview').src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+    </script>
+}

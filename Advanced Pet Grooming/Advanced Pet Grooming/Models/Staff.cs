@@ -25,6 +25,9 @@ namespace Advanced_Pet_Grooming.Models
         [Required, StringLength(20)]
         public string account_status { get; set; } = "Active";
 
+        [StringLength(255)]
+        public string? profile_photo { get; set; }
+
         // Navigation properties
         public ICollection<Appointment>? Appointments { get; set; }
         public ICollection<Announcement>? Announcements { get; set; }

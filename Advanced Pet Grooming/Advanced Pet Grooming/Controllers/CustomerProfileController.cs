@@ -121,9 +121,10 @@ namespace Advanced_Pet_Grooming.Controllers
                 return View("~/Views/Shared/SharedEditProfile.cshtml", vm);
             }
 
-            // Check duplicate Customer email
+            // Check duplicate Customer email (excluding soft-deleted accounts)
             bool customerEmailExists = _context.Customers.Any(c =>
                 c.customer_id != customerId &&
+                c.account_status != "Deleted" &&
                 c.email.ToLower() == customer.email.ToLower());
 
             // Check duplicate Staff email

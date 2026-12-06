@@ -418,7 +418,9 @@ namespace Advanced_Pet_Grooming.Controllers
                     HttpContext.Session.SetInt32("UserId", staff.staff_id);
                     HttpContext.Session.SetString("UserName", staff.staff_name);
                     HttpContext.Session.SetString("UserRole", staff.role);
-                    HttpContext.Session.SetString("UserPhoto", "/images/default-avatar.png");
+                    HttpContext.Session.SetString("UserPhoto", string.IsNullOrEmpty(staff.profile_photo)
+                        ? "/images/default-avatar.png"
+                        : staff.profile_photo);
                     SaveDevPassword(email, password);
 
                     if (staff.role == "Admin")
@@ -560,7 +562,9 @@ namespace Advanced_Pet_Grooming.Controllers
                 Name = staff.staff_name,
                 Email = staff.email,
                 PhoneNo = staff.phone_no,
-                PhotoUrl = HttpContext.Session.GetString("UserPhoto") ?? "/images/default-avatar.png",
+                PhotoUrl = string.IsNullOrEmpty(staff.profile_photo)
+                    ? "/images/default-avatar.png"
+                    : staff.profile_photo,
                 Role = staff.role,
                 AccountStatus = staff.account_status
             };
@@ -595,7 +599,9 @@ namespace Advanced_Pet_Grooming.Controllers
                 Name = staff.staff_name,
                 Email = staff.email,
                 PhoneNo = staff.phone_no,
-                PhotoUrl = HttpContext.Session.GetString("UserPhoto") ?? "/images/default-avatar.png",
+                PhotoUrl = string.IsNullOrEmpty(staff.profile_photo)
+                    ? "/images/default-avatar.png"
+                    : staff.profile_photo,
                 Role = staff.role,
                 AccountStatus = staff.account_status
             };
@@ -605,7 +611,11 @@ namespace Advanced_Pet_Grooming.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult EditStaffProfile(string staff_name, string email, string phone_no)
+        public async Task<IActionResult> EditStaffProfile(
+            string staff_name,
+            string email,
+            string phone_no,
+            IFormFile? profilePhoto)
         {
             int? userId = HttpContext.Session.GetInt32("UserId");
             string? role = HttpContext.Session.GetString("UserRole");
@@ -620,13 +630,17 @@ namespace Advanced_Pet_Grooming.Controllers
             if (staff == null || staff.account_status != "Active")
                 return RedirectToAction("Login", "Account");
 
+            var currentPhoto = string.IsNullOrEmpty(staff.profile_photo)
+                ? "/images/default-avatar.png"
+                : staff.profile_photo;
+
             var vm = new UnifiedProfileViewModel
             {
                 UserId = staff.staff_id,
                 Name = staff_name ?? staff.staff_name,
                 Email = email ?? staff.email,
                 PhoneNo = phone_no ?? staff.phone_no,
-                PhotoUrl = HttpContext.Session.GetString("UserPhoto") ?? "/images/default-avatar.png",
+                PhotoUrl = currentPhoto,
                 Role = staff.role,
                 AccountStatus = staff.account_status
             };
@@ -649,9 +663,10 @@ namespace Advanced_Pet_Grooming.Controllers
             }
 
             bool emailTakenByOtherStaff = _context.Staffs.Any(s =>
-                s.staff_id != staff.staff_id && s.email.ToLower() == cleanEmail.ToLower());
+            s.staff_id != staff.staff_id && s.email.ToLower() == cleanEmail.ToLower());
 
             bool emailTakenByCustomer = _context.Customers.Any(c =>
+                c.account_status != "Deleted" &&
                 c.email.ToLower() == cleanEmail.ToLower());
 
             if (emailTakenByOtherStaff || emailTakenByCustomer)
@@ -660,12 +675,41 @@ namespace Advanced_Pet_Grooming.Controllers
                 return View("~/Views/Shared/SharedEditProfile.cshtml", vm);
             }
 
+            if (profilePhoto != null && profilePhoto.Length > 0)
+            {
+                var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
+                var ext = Path.GetExtension(profilePhoto.FileName).ToLowerInvariant();
+
+                if (!allowedExtensions.Contains(ext))
+                {
+                    ViewBag.Error = "Invalid image format. Please upload a JPG, PNG, WEBP, or GIF file.";
+                    return View("~/Views/Shared/SharedEditProfile.cshtml", vm);
+                }
+
+                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "profiles");
+                Directory.CreateDirectory(uploadsFolder);
+
+                var uniqueFileName = $"{Guid.NewGuid()}{ext}";
+                var filePath = Path.Combine(uploadsFolder, uniqueFileName);
+
+                using (var stream = new FileStream(filePath, FileMode.Create))
+                {
+                    await profilePhoto.CopyToAsync(stream);
+                }
+
+                staff.profile_photo = $"/uploads/profiles/{uniqueFileName}";
+            }
+
             staff.staff_name = staff_name.Trim();
             staff.email = cleanEmail;
             staff.phone_no = cleanPhone;
 
-            _context.SaveChanges();
+            await _context.SaveChangesAsync();
+
             HttpContext.Session.SetString("UserName", staff.staff_name);
+            HttpContext.Session.SetString("UserPhoto", string.IsNullOrEmpty(staff.profile_photo)
+                ? "/images/default-avatar.png"
+                : staff.profile_photo);
 
             TempData["SuccessMessage"] = "Profile updated successfully.";
             return RedirectToAction("Profile", "Account");
@@ -697,7 +741,9 @@ namespace Advanced_Pet_Grooming.Controllers
                 Name = staff.staff_name,
                 Email = staff.email,
                 PhoneNo = staff.phone_no,
-                PhotoUrl = HttpContext.Session.GetString("UserPhoto") ?? "/images/default-avatar.png",
+                PhotoUrl = string.IsNullOrEmpty(staff.profile_photo)
+                    ? "/images/default-avatar.png"
+                    : staff.profile_photo,
                 Role = staff.role,
                 AccountStatus = staff.account_status
             };
@@ -728,7 +774,9 @@ namespace Advanced_Pet_Grooming.Controllers
                 Name = staff.staff_name,
                 Email = staff.email,
                 PhoneNo = staff.phone_no,
-                PhotoUrl = HttpContext.Session.GetString("UserPhoto") ?? "/images/default-avatar.png",
+                PhotoUrl = string.IsNullOrEmpty(staff.profile_photo)
+                    ? "/images/default-avatar.png"
+                    : staff.profile_photo,
                 Role = staff.role,
                 AccountStatus = staff.account_status
             };
