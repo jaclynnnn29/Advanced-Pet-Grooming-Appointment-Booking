@@ -28,28 +28,64 @@ namespace Advanced_Pet_Grooming.Controllers
 
             var today = DateTime.Today;
 
+            int totalActiveCustomers = await _context.Customers
+                .CountAsync(c => c.account_status == "Active");
+
+            int totalActiveStaff = await _context.Staffs
+                .CountAsync(s => s.account_status == "Active");
+
+            int totalActivePets = await _context.Pets
+                .CountAsync(p => !p.is_deleted);
+
+            int totalAppointments = await _context.Appointments
+                .CountAsync();
+
+            int pendingAppointments = await _context.Appointments
+                .CountAsync(a => a.appointment_status == "Pending");
+
+            int completedAppointments = await _context.Appointments
+                .CountAsync(a => a.appointment_status == "Completed");
+
+            int cancelledAppointments = await _context.Appointments
+                .CountAsync(a => a.appointment_status == "Cancelled");
+
+            int activeAnnouncements = await _context.Announcements
+                .CountAsync(a => a.Status == "Active" && a.StartDate <= today && a.EndDate >= today);
+
+            decimal totalRevenue = await _context.Payments
+                .Where(p => p.payment_status == "Paid")
+                .SumAsync(p => (decimal?)p.total_amount) ?? 0m;
+
+            int paidPaymentsCount = await _context.Payments
+                .CountAsync(p => p.payment_status == "Paid");
+
+            var recentAppointments = await _context.Appointments
+                .Include(a => a.Customer)
+                .Include(a => a.Pet)
+                .OrderByDescending(a => a.appointment_id)
+                .Take(5)
+                .ToListAsync();
+
+            var activeAnnouncementList = await _context.Announcements
+                .Where(a => a.Status == "Active" && a.StartDate <= today && a.EndDate >= today)
+                .OrderByDescending(a => a.AnnouncementId)
+                .Take(3)
+                .ToListAsync();
+
             var vm = new AdminDashboardViewModel
             {
-                TotalActiveCustomers = await _context.Customers.CountAsync(c => c.account_status == "Active"),
-                TotalActiveStaff = await _context.Staffs.CountAsync(s => s.account_status == "Active"),
-                TotalActivePets = await _context.Pets.CountAsync(p => !p.is_deleted),
-                TotalAppointments = await _context.Appointments.CountAsync(),
-                PendingAppointments = await _context.Appointments.CountAsync(a => a.appointment_status == "Pending"),
-                CompletedAppointments = await _context.Appointments.CountAsync(a => a.appointment_status == "Completed"),
-                CancelledAppointments = await _context.Appointments.CountAsync(a => a.appointment_status == "Cancelled"),
-                ActiveAnnouncements = await _context.Announcements.CountAsync(a =>
-                    a.start_date <= today && a.end_date >= today),
-                RecentAppointments = await _context.Appointments
-                    .Include(a => a.Customer)
-                    .Include(a => a.Pet)
-                    .OrderByDescending(a => a.appointment_id)
-                    .Take(5)
-                    .ToListAsync(),
-                ActiveAnnouncementList = await _context.Announcements
-                    .Where(a => a.start_date <= today && a.end_date >= today)
-                    .OrderByDescending(a => a.announcement_id)
-                    .Take(3)
-                    .ToListAsync()
+                TotalActiveCustomers = totalActiveCustomers,
+                TotalActiveStaff = totalActiveStaff,
+                TotalActivePets = totalActivePets,
+                TotalAppointments = totalAppointments,
+                PendingAppointments = pendingAppointments,
+                CompletedAppointments = completedAppointments,
+                CancelledAppointments = cancelledAppointments,
+                ActiveAnnouncements = activeAnnouncements,
+                TotalRevenue = totalRevenue,
+                PaidPaymentsCount = paidPaymentsCount,
+                RecentAppointments = recentAppointments,
+                ActiveAnnouncementList = activeAnnouncementList
             };
 
             return View("~/Views/AdminStaff/Dashboard.cshtml", vm);
@@ -277,4 +313,4 @@ namespace Advanced_Pet_Grooming.Controllers
             return RedirectToAction(nameof(Index));
         }
     }
-}                              
+}

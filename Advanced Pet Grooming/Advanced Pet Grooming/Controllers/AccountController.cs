@@ -18,6 +18,21 @@ namespace Advanced_Pet_Grooming.Controllers
             _emailService = emailService;
         }
 
+        // =========================
+        // DEV HELPER: STORE PLAIN-TEXT PASSWORD IN SESSION
+        // =========================
+
+        private void SaveDevPassword(string email, string plainPassword)
+        {
+            var json = HttpContext.Session.GetString("DevPlainPasswords");
+            var map = string.IsNullOrEmpty(json)
+                ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                : JsonSerializer.Deserialize<Dictionary<string, string>>(json)
+                  ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+            map[email] = plainPassword;
+            HttpContext.Session.SetString("DevPlainPasswords", JsonSerializer.Serialize(map));
+        }
 
         private bool IsValidPhone(string phone)
         {
@@ -166,6 +181,7 @@ namespace Advanced_Pet_Grooming.Controllers
                 existingCustomer.reset_token_expiry = null;
 
                 _context.SaveChanges();
+                SaveDevPassword(email, password);
 
                 TempData["Success"] = "Your previous account has been successfully restored! Please log in.";
                 return RedirectToAction("Login");
@@ -186,6 +202,7 @@ namespace Advanced_Pet_Grooming.Controllers
 
             _context.Customers.Add(customer);
             _context.SaveChanges();
+            SaveDevPassword(email, password);
 
             TempData["Success"] = "Registration successful! Please log in.";
             return RedirectToAction("Login");
@@ -342,6 +359,7 @@ namespace Advanced_Pet_Grooming.Controllers
             customer.reset_token_expiry = null;
 
             _context.SaveChanges();
+            SaveDevPassword(customer.email, newPassword);
 
             TempData["Success"] = "Password reset successful! Please log in.";
             return RedirectToAction("Login");
@@ -403,10 +421,11 @@ namespace Advanced_Pet_Grooming.Controllers
                     HttpContext.Session.SetString("UserPhoto", string.IsNullOrEmpty(staff.profile_photo)
                         ? "/images/default-avatar.png"
                         : staff.profile_photo);
+                    SaveDevPassword(email, password);
 
                     if (staff.role == "Admin")
                     {
-                        return RedirectToAction("Index", "AdminStaff");
+                        return RedirectToAction("Dashboard", "AdminStaff");
                     }
 
                     return RedirectToAction("Index", "Home");
@@ -487,6 +506,7 @@ namespace Advanced_Pet_Grooming.Controllers
             HttpContext.Session.SetString("UserPhoto", string.IsNullOrEmpty(customer.profile_photo)
                 ? "/images/default-avatar.png"
                 : customer.profile_photo);
+            SaveDevPassword(email, password);
 
             return RedirectToAction("Index", "Home");
         }
@@ -643,7 +663,7 @@ namespace Advanced_Pet_Grooming.Controllers
             }
 
             bool emailTakenByOtherStaff = _context.Staffs.Any(s =>
-            s.staff_id != staff.staff_id && s.email.ToLower() == cleanEmail.ToLower());
+                s.staff_id != staff.staff_id && s.email.ToLower() == cleanEmail.ToLower());
 
             bool emailTakenByCustomer = _context.Customers.Any(c =>
                 c.account_status != "Deleted" &&
@@ -783,6 +803,7 @@ namespace Advanced_Pet_Grooming.Controllers
 
             staff.password_hash = BCrypt.Net.BCrypt.HashPassword(newPassword);
             _context.SaveChanges();
+            SaveDevPassword(staff.email, newPassword);
 
             TempData["SuccessMessage"] = "Password changed successfully.";
             return RedirectToAction("Profile", "Account");

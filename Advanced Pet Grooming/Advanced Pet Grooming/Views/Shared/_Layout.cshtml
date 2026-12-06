@@ -42,6 +42,13 @@
                             <a class="btn-outline-brown-pill" asp-controller="Announcements" asp-action="Index">Announcements</a>
                         </li>
 
+                        @if (userId != null && userRole == "Admin")
+                        {
+                            <li class="nav-item">
+                                <a class="btn-outline-brown-pill" asp-controller="AdminStaff" asp-action="Dashboard">Dashboard</a>
+                            </li>
+                        }
+
                         @if (userId != null && !string.IsNullOrEmpty(userRole))
                         {
                             <!-- Profile Picture Dropdown (Role-Based Menu) -->

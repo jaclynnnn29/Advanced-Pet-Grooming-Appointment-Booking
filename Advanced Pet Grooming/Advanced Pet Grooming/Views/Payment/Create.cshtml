@@ -104,7 +104,7 @@
         @Html.AntiForgeryToken()
         <input type="hidden" name="appointmentId" value="@Model.appointment_id" />
         <input type="hidden" id="paymentMethodInput" name="paymentMethod" value="Cash" />
-        <input type="hidden" id="totalAmountInput" name="totalAmount" value="@baseAmount.ToString("F2")" />
+        <input type="hidden" id="totalAmountInput" name="totalAmount" value="@baseAmount.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" />
         <input type="hidden" id="transactionReferenceInput" name="transactionReference" value="" />
 
         <div class="row g-4">

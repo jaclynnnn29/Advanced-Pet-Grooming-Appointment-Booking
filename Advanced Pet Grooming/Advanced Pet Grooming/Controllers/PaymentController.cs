@@ -117,7 +117,7 @@ namespace Advanced_Pet_Grooming.Controllers
         // ==========================================
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult ProcessPosPayment(
+        public async Task<IActionResult> ProcessPosPayment(
             int appointmentId,
             decimal totalAmount,
             string paymentMethod,
@@ -146,23 +146,47 @@ namespace Advanced_Pet_Grooming.Controllers
                 return RedirectToAction("Create", new { appointmentId });
             }
 
+            // Resolve a valid staff_id for Payment.staff_id (required FK)
+            int staffId = appointment.staff_id > 0
+                ? appointment.staff_id
+                : await _context.Staffs.Select(s => s.staff_id).FirstOrDefaultAsync();
+
+            if (staffId == 0)
+            {
+                TempData["Error"] = "No staff record available to log this payment.";
+                return RedirectToAction("Create", new { appointmentId });
+            }
+
             // 1. Update Appointment Status to Completed
             appointment.appointment_status = "Completed";
 
-            // 2. If you have a Payments DbSet/table, save the payment record here:
-            /*
+            // 2. Save Paid Payment record to Payments table
+            var invoiceParts = new List<string>
+            {
+                $"Method: {paymentMethod}"
+            };
+            if (discountAmount.HasValue && discountAmount.Value > 0)
+            {
+                invoiceParts.Add($"Discount: RM {discountAmount.Value:F2}");
+            }
+            if (!string.IsNullOrWhiteSpace(remarks))
+            {
+                invoiceParts.Add($"Remarks: {remarks.Trim()}");
+            }
+
             var payment = new Payment
             {
                 appointment_id = appointment.appointment_id,
-                amount_paid = totalAmount,
-                payment_method = paymentMethod,
-                payment_date = DateTime.Now,
-                payment_status = "Paid"
+                staff_id = staffId,
+                invoice_details = string.Join(" | ", invoiceParts),
+                total_amount = totalAmount,
+                transaction_id = $"POS-{DateTime.Now:yyyyMMddHHmmss}-{appointment.appointment_id}",
+                payment_status = "Paid",
+                paid_at = DateTime.Now
             };
-            _context.Payments.Add(payment);
-            */
 
-            _context.SaveChanges();
+            _context.Payments.Add(payment);
+            await _context.SaveChangesAsync();
 
             decimal changeDue = paymentMethod == "Cash"
                 ? Math.Max(0, (cashReceived ?? totalAmount) - totalAmount)

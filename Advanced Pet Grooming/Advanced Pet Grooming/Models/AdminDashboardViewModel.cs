@@ -11,9 +11,12 @@
         public int CompletedAppointments { get; set; }
         public int CancelledAppointments { get; set; }
         public int ActiveAnnouncements { get; set; }
+        public decimal TotalRevenue { get; set; }
+        public int PaidPaymentsCount { get; set; }
 
         // Recent Lists for Quick Overview
         public List<Appointment> RecentAppointments { get; set; } = new();
         public List<Announcement> ActiveAnnouncementList { get; set; } = new();
+
     }
 }
