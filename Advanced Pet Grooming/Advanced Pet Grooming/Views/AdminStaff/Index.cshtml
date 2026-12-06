@@ -1,94 +1,683 @@
 ﻿@model IEnumerable<Advanced_Pet_Grooming.Models.Staff>
+
 @{
     ViewData["Title"] = "Staff & Groomer Management";
+
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int pageSize = ViewBag.PageSize ?? 9;
+    int totalFiltered = ViewBag.TotalFiltered ?? Model.Count();
+    int totalPages = ViewBag.TotalPages ?? 1;
+
+    int startRecord = totalFiltered == 0 ? 0 : ((currentPage - 1) * pageSize) + 1;
+    int endRecord = Math.Min(currentPage * pageSize, totalFiltered);
+
+    string searchString = ViewBag.SearchString ?? ViewBag.Search ?? "";
+    string roleFilter = ViewBag.RoleFilter ?? "";
+    string statusFilter = ViewBag.StatusFilter ?? "";
 }
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Staff & Groomer Management</h2>
-        <a asp-action="Create" class="btn btn-primary">+ Add New Staff / Groomer</a>
-    </div>
+<style>
+    :root {
+        --pg-teal: #1B9AAA;
+        --pg-teal-dark: #15808E;
+        --pg-gold: #D49B35;
+        --pg-yellow: #F5C76B;
+        --pg-brown: #4A2E1B;
+        --pg-bg: #FAF8F3;
+        --pg-cream-input: #F6F2E7;
+        --pg-border: #ECE5D5;
+    }
 
+    body {
+        background-color: var(--pg-bg) !important;
+    }
+
+    .pg-staff-container {
+        max-width: 1180px;
+    }
+
+    /* Page Header */
+    .pg-page-title {
+        color: var(--pg-brown);
+        font-weight: 800;
+        font-size: 1.75rem;
+        margin-bottom: 0.15rem;
+    }
+
+    .pg-page-subtitle {
+        color: #7A6855;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    .btn-pg-add {
+        background-color: var(--pg-teal);
+        color: #FFFFFF;
+        border: none;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 0.88rem;
+        padding: 0.6rem 1.2rem;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        box-shadow: 0 4px 12px rgba(27, 154, 170, 0.22);
+        transition: background-color 0.2s ease;
+    }
+
+        .btn-pg-add:hover {
+            background-color: var(--pg-teal-dark);
+            color: #FFFFFF;
+        }
+
+    /* 4 KPI Stat Cards */
+    .pg-stat-card {
+        background-color: #FFFFFF;
+        border: 1px solid var(--pg-border);
+        border-radius: 16px;
+        padding: 1.15rem 1.25rem;
+        box-shadow: 0 4px 14px rgba(74, 46, 27, 0.04);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        height: 100%;
+    }
+
+    .pg-stat-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 1.35rem;
+    }
+
+    .pg-icon-teal {
+        background-color: #DDF2F4;
+        color: var(--pg-teal);
+    }
+
+    .pg-icon-gold {
+        background-color: #F9E8C4;
+        color: var(--pg-gold);
+    }
+
+    .pg-stat-label {
+        color: var(--pg-brown);
+        font-weight: 700;
+        font-size: 0.82rem;
+        margin-bottom: 0.05rem;
+    }
+
+    .pg-stat-number {
+        font-weight: 800;
+        font-size: 1.65rem;
+        line-height: 1.15;
+    }
+
+    .pg-num-teal {
+        color: var(--pg-teal);
+    }
+
+    .pg-num-gold {
+        color: var(--pg-gold);
+    }
+
+    .pg-stat-sub {
+        color: #8A7968;
+        font-size: 0.74rem;
+        font-weight: 600;
+        margin-top: 0.15rem;
+    }
+
+    /* Filter Bar Card */
+    .pg-filter-card {
+        background-color: #FFFFFF;
+        border: 1px solid var(--pg-border);
+        border-radius: 16px;
+        padding: 1.15rem 1.35rem;
+        box-shadow: 0 4px 14px rgba(74, 46, 27, 0.04);
+    }
+
+    .pg-filter-label {
+        color: var(--pg-brown);
+        font-weight: 700;
+        font-size: 0.82rem;
+        margin-bottom: 0.35rem;
+        display: block;
+    }
+
+    .pg-filter-input,
+    .pg-filter-select {
+        background-color: var(--pg-cream-input);
+        border: 1px solid #E2D9C5;
+        border-radius: 10px;
+        color: var(--pg-brown);
+        font-size: 0.86rem;
+        font-weight: 600;
+        height: 40px;
+    }
+
+        .pg-filter-input:focus,
+        .pg-filter-select:focus {
+            background-color: #FFFFFF;
+            border-color: var(--pg-teal);
+            box-shadow: 0 0 0 0.16rem rgba(27, 154, 170, 0.15);
+        }
+
+    .btn-pg-filter {
+        background-color: var(--pg-teal);
+        color: #FFFFFF;
+        border: none;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 0.86rem;
+        height: 40px;
+        padding: 0 1.25rem;
+    }
+
+        .btn-pg-filter:hover {
+            background-color: var(--pg-teal-dark);
+            color: #FFFFFF;
+        }
+
+    .btn-pg-reset {
+        background-color: #F6EFE2;
+        color: var(--pg-brown);
+        border: 1px solid #E2D6C0;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 0.86rem;
+        height: 40px;
+        padding: 0 1.2rem;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .btn-pg-reset:hover {
+            background-color: #EBE1CE;
+            color: var(--pg-brown);
+        }
+
+    /* Staff List Table Card */
+    .pg-table-card {
+        background-color: #FFFFFF;
+        border: 1px solid var(--pg-border);
+        border-top: 5px solid var(--pg-yellow);
+        border-radius: 18px;
+        padding: 1.35rem 1.4rem;
+        box-shadow: 0 8px 24px rgba(74, 46, 27, 0.06);
+    }
+
+    .pg-table-card-title {
+        color: var(--pg-brown);
+        font-weight: 800;
+        font-size: 1.05rem;
+        margin-bottom: 1rem;
+    }
+
+    .pg-staff-table {
+        margin-bottom: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+        .pg-staff-table thead th {
+            background-color: var(--pg-brown);
+            color: #FFFFFF;
+            font-weight: 700;
+            font-size: 0.82rem;
+            padding: 0.78rem 1rem;
+            border: none;
+        }
+
+            .pg-staff-table thead th:first-child {
+                border-top-left-radius: 10px;
+            }
+
+            .pg-staff-table thead th:last-child {
+                border-top-right-radius: 10px;
+            }
+
+        .pg-staff-table tbody td {
+            padding: 0.85rem 1rem;
+            vertical-align: middle;
+            border-bottom: 1px solid #F1ECE1;
+            color: var(--pg-brown);
+            font-size: 0.86rem;
+            font-weight: 600;
+        }
+
+        .pg-staff-table tbody tr:hover {
+            background-color: #FCFBF7;
+        }
+
+    /* Avatar Circles */
+    .pg-staff-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 1.1rem;
+    }
+
+    .avatar-admin {
+        background-color: #E5E7EB;
+        color: #6B7280;
+    }
+
+    .avatar-staff {
+        background-color: #F7E5C2;
+        color: #C78C28;
+    }
+
+    .avatar-groomer {
+        background-color: #D7EFF2;
+        color: var(--pg-teal);
+    }
+
+    /* Role & Status Badges */
+    .pg-role-badge {
+        display: inline-block;
+        font-weight: 700;
+        font-size: 0.75rem;
+        padding: 0.25rem 0.75rem;
+        border-radius: 8px;
+    }
+
+    .role-admin {
+        background-color: var(--pg-brown);
+        color: #FFFFFF;
+    }
+
+    .role-staff {
+        background-color: #F8E5BE;
+        color: #8A5D14;
+    }
+
+    .role-groomer {
+        background-color: var(--pg-teal);
+        color: #FFFFFF;
+    }
+
+    .pg-status-badge {
+        display: inline-block;
+        font-weight: 700;
+        font-size: 0.75rem;
+        padding: 0.24rem 0.75rem;
+        border-radius: 8px;
+    }
+
+    .status-active {
+        background-color: #D9F2E6;
+        color: #1E7E50;
+    }
+
+    .status-inactive {
+        background-color: #FDECEA;
+        color: #C3413D;
+    }
+
+    /* Action Icons */
+    .pg-action-btn {
+        background: transparent;
+        border: none;
+        padding: 0.28rem 0.4rem;
+        border-radius: 6px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+
+        .pg-action-btn:hover {
+            background-color: #F3EFE4;
+        }
+
+    /* Pagination Footer */
+    .pg-pagination-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-top: 1.15rem;
+        padding-top: 0.35rem;
+    }
+
+    .pg-page-info {
+        color: #6B5748;
+        font-size: 0.84rem;
+        font-weight: 600;
+    }
+
+    .pg-page-btn {
+        background-color: #FFFFFF;
+        color: var(--pg-brown);
+        border: 1px solid #E2D9C5;
+        border-radius: 8px;
+        font-size: 0.82rem;
+        font-weight: 700;
+        padding: 0.38rem 0.78rem;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+        .pg-page-btn:hover:not(.disabled):not(.active) {
+            background-color: #F6F2E7;
+            color: var(--pg-brown);
+        }
+
+        .pg-page-btn.active {
+            background-color: var(--pg-teal);
+            border-color: var(--pg-teal);
+            color: #FFFFFF;
+        }
+
+        .pg-page-btn.disabled {
+            color: #B6AA99;
+            pointer-events: none;
+            background-color: #FAF8F3;
+        }
+</style>
+
+<div class="container py-4 pg-staff-container">
     @if (TempData["SuccessMessage"] != null)
     {
-        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+        <div class="alert alert-success alert-dismissible fade show rounded-4 mb-3" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
     }
     @if (TempData["ErrorMessage"] != null)
     {
-        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+        <div class="alert alert-danger alert-dismissible fade show rounded-4 mb-3" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
     }
 
-    <!-- Search & Role Filter -->
-    <form method="get" class="row g-2 mb-3">
-        <div class="col-md-5">
-            <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search by name or email..." />
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h1 class="pg-page-title">Staff &amp; Groomer Management</h1>
+            <div class="pg-page-subtitle">Manage your staff and groomer accounts</div>
         </div>
-        <div class="col-md-3">
-            <select name="roleFilter" class="form-select">
-                <option value="">All Roles</option>
-                <option value="Admin" selected="@(ViewBag.RoleFilter == "Admin")">Admin</option>
-                <option value="Groomer" selected="@(ViewBag.RoleFilter == "Groomer")">Groomer</option>
-                <option value="Staff" selected="@(ViewBag.RoleFilter == "Staff")">Staff</option>
-            </select>
-        </div>
-        <div class="col-md-4">
-            <button type="submit" class="btn btn-outline-secondary">Filter</button>
-            <a asp-action="Index" class="btn btn-link">Reset</a>
-        </div>
-    </form>
 
-    <table class="table table-bordered table-hover align-middle">
-        <thead class="table-dark">
-            <tr>
-                <th>ID</th>
-                <th>Staff Name</th>
-                <th>Role</th>
-                <th>Email</th>
-                <th>Phone No</th>
-                <th>Status</th>
-                <th style="width: 200px;">Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @if (!Model.Any())
-            {
-                <tr>
-                    <td colspan="7" class="text-center text-muted py-3">No staff records found.</td>
-                </tr>
-            }
-            else
-            {
-                @foreach (var item in Model)
-                {
+        <a asp-action="Create" class="btn-pg-add">
+            <span>+</span> Add New Staff / Groomer
+        </a>
+    </div>
+
+    <!-- 4 KPI Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-lg-3">
+            <div class="pg-stat-card">
+                <div class="pg-stat-icon pg-icon-teal">
+                    <svg width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-5.784 6A2.24 2.24 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.3 6.3 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1zM4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="pg-stat-label">Total Staff</div>
+                    <div class="pg-stat-number pg-num-teal">@(ViewBag.TotalStaff ?? Model.Count())</div>
+                    <div class="pg-stat-sub">All registered accounts</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+            <div class="pg-stat-card">
+                <div class="pg-stat-icon pg-icon-gold">
+                    <svg width="22" height="22" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M5.338 1.59a61 61 0 0 0-2.837.856.48.48 0 0 0-.328.39c-.554 4.157.726 7.19 2.253 9.188a10.7 10.7 0 0 0 2.287 2.233c.346.244.652.42.893.533q.18.085.293.118a1 1 0 0 0 .101.025 1 1 0 0 0 .1-.025q.114-.034.294-.118c.24-.113.547-.29.893-.533a10.7 10.7 0 0 0 2.287-2.233c1.527-1.997 2.807-5.031 2.253-9.188a.48.48 0 0 0-.328-.39c-.651-.213-1.75-.56-2.837-.855C9.552 1.29 8.531 1.067 8 1.067c-.53 0-1.552.223-2.662.524zM5.072.56C6.157.265 7.31 0 8 0s1.843.265 2.928.56c1.11.3 2.229.655 2.887.87a1.54 1.54 0 0 1 1.044 1.262c.596 4.477-.787 7.795-2.465 9.99a11.8 11.8 0 0 1-2.517 2.453 7 7 0 0 1-1.048.625c-.28.132-.581.24-.829.24s-.548-.108-.829-.24a7 7 0 0 1-1.048-.625 11.8 11.8 0 0 1-2.517-2.453C1.928 10.487.545 7.169 1.141 2.692A1.54 1.54 0 0 1 2.185 1.43 63 63 0 0 1 5.072.56" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="pg-stat-label">Admins</div>
+                    <div class="pg-stat-number pg-num-gold">@(ViewBag.AdminCount ?? Model.Count(s => s.role == "Admin"))</div>
+                    <div class="pg-stat-sub">Administrator accounts</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+            <div class="pg-stat-card">
+                <div class="pg-stat-icon pg-icon-teal">
+                    <svg width="22" height="22" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M3 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="pg-stat-label">Staff</div>
+                    <div class="pg-stat-number pg-num-teal">@(ViewBag.StaffCount ?? Model.Count(s => s.role == "Staff"))</div>
+                    <div class="pg-stat-sub">General staff accounts</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+            <div class="pg-stat-card">
+                <div class="pg-stat-icon pg-icon-gold">
+                    <svg width="22" height="22" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M3.5 3.5c-.614-.884-.074-1.962.858-2.5L8 7.226 11.642 1c.932.538 1.472 1.616.858 2.5L8.81 8.61l1.556 2.661a2.5 2.5 0 1 1-.794.637L8 9.73l-1.572 2.177a2.5 2.5 0 1 1-.794-.637L7.19 8.61zm2.5 10a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0m7 0a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="pg-stat-label">Groomers</div>
+                    <div class="pg-stat-number pg-num-gold">@(ViewBag.GroomerCount ?? Model.Count(s => s.role == "Groomer"))</div>
+                    <div class="pg-stat-sub">Grooming staff accounts</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search & Filter Card -->
+    <div class="pg-filter-card mb-4">
+        <form asp-action="Index" method="get" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="pg-filter-label">Search</label>
+                <input type="text"
+                       name="searchString"
+                       value="@searchString"
+                       class="form-control pg-filter-input"
+                       placeholder="Search by name or email..." />
+            </div>
+
+            <div class="col-md-2">
+                <label class="pg-filter-label">Role</label>
+                <select name="roleFilter" class="form-select pg-filter-select">
+                    <option value="">All Roles</option>
+                    <option value="Admin" selected="@(roleFilter == "Admin")">Admin</option>
+                    <option value="Staff" selected="@(roleFilter == "Staff")">Staff</option>
+                    <option value="Groomer" selected="@(roleFilter == "Groomer")">Groomer</option>
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label class="pg-filter-label">Status</label>
+                <select name="statusFilter" class="form-select pg-filter-select">
+                    <option value="">All Status</option>
+                    <option value="Active" selected="@(statusFilter == "Active")">Active</option>
+                    <option value="Inactive" selected="@(statusFilter == "Inactive")">Inactive</option>
+                </select>
+            </div>
+
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn-pg-filter flex-grow-1">Filter</button>
+                <a asp-action="Index" class="btn-pg-reset">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Staff & Groomer List Card -->
+    <div class="pg-table-card">
+        <div class="pg-table-card-title">Staff &amp; Groomer List</div>
+
+        <div class="table-responsive">
+            <table class="table pg-staff-table">
+                <thead>
                     <tr>
-                        <td>@item.staff_id</td>
-                        <td><strong>@item.staff_name</strong></td>
-                        <td><span class="badge bg-info text-dark">@item.role</span></td>
-                        <td>@item.email</td>
-                        <td>@item.phone_no</td>
-                        <td>
-                            @if (item.account_status == "Active")
-                            {
-                                <span class="badge bg-success">Active</span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-secondary">Inactive</span>
-                            }
-                        </td>
-                        <td>
-                            <a asp-action="Edit" asp-route-id="@item.staff_id" class="btn btn-sm btn-warning">Edit</a>
-                            @if (item.account_status == "Active")
-                            {
-                                <form asp-action="Deactivate" asp-route-id="@item.staff_id" method="post" class="d-inline"
-                                      onsubmit="return confirm('Deactivate @item.staff_name?');">
-                                    <button type="submit" class="btn btn-sm btn-danger">Deactivate</button>
-                                </form>
-                            }
-                        </td>
+                        <th>Staff</th>
+                        <th>Role</th>
+                        <th>Email</th>
+                        <th>Phone No.</th>
+                        <th>Status</th>
+                        <th class="text-center">Actions</th>
                     </tr>
-                }
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">
+                                No staff or groomer accounts found.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model)
+                        {
+                            string avatarClass = item.role switch
+                            {
+                                "Admin" => "avatar-admin",
+                                "Groomer" => "avatar-groomer",
+                                _ => "avatar-staff"
+                            };
+
+                            string roleBadgeClass = item.role switch
+                            {
+                                "Admin" => "role-admin",
+                                "Groomer" => "role-groomer",
+                                _ => "role-staff"
+                            };
+
+                            bool isActive = string.Equals(item.account_status, "Active", StringComparison.OrdinalIgnoreCase);
+
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="pg-staff-avatar @avatarClass">
+                                            <svg width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+                                                <path d="M3 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6" />
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold" style="color: #4A2E1B;">@item.staff_name</div>
+                                            <div class="small text-muted" style="font-size: 0.76rem;">@item.email</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="pg-role-badge @roleBadgeClass">@item.role</span>
+                                </td>
+                                <td>@item.email</td>
+                                <td>@item.phone_no</td>
+                                <td>
+                                    <span class="pg-status-badge @(isActive ? "status-active" : "status-inactive")">
+                                        @item.account_status
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="d-flex justify-content-center align-items-center gap-1">
+                                        <!-- Edit Icon -->
+                                        <a asp-action="Edit"
+                                           asp-route-id="@item.staff_id"
+                                           class="pg-action-btn"
+                                           title="Edit">
+                                            <svg width="17" height="17" fill="#1B9AAA" viewBox="0 0 16 16">
+                                                <path d="M15.502 1.94a.5.5 0 0 1 0 .706L14.459 3.69l-2-2L13.502.646a.5.5 0 0 1 .707 0l1.293 1.293zm-1.75 2.456-2-2L4.939 9.21a.5.5 0 0 0-.121.196l-.805 2.414a.25.25 0 0 0 .316.316l2.414-.805a.5.5 0 0 0 .196-.12l6.813-6.814z" />
+                                                <path fill-rule="evenodd" d="M1 13.5A1.5 1.5 0 0 0 2.5 15h11a1.5 1.5 0 0 0 1.5-1.5v-6a.5.5 0 0 0-1 0v6a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5H9a.5.5 0 0 0 0-1H2.5A1.5 1.5 0 0 0 1 2.5z" />
+                                            </svg>
+                                        </a>
+
+                                        <!-- Toggle Active / Inactive Status Icon -->
+                                        <form asp-action="ToggleStatus"
+                                              asp-route-id="@item.staff_id"
+                                              method="post"
+                                              class="m-0 d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit"
+                                                    class="pg-action-btn"
+                                                    title="@(isActive ? "Deactivate" : "Activate")"
+                                                    onclick="return confirm('@(isActive ? "Deactivate" : "Activate") @item.staff_name?');">
+                                                @if (isActive)
+                                                {
+                                                    <svg width="17" height="17" fill="#D9534F" viewBox="0 0 16 16">
+                                                        <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z" />
+                                                        <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z" />
+                                                    </svg>
+                                                }
+                                                else
+                                                {
+                                                    <svg width="17" height="17" fill="#1E7E50" viewBox="0 0 16 16">
+                                                        <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16" />
+                                                        <path d="m10.97 4.97-.02.022-3.473 4.425-2.093-2.094a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05" />
+                                                    </svg>
+                                                }
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination Footer -->
+        <div class="pg-pagination-bar">
+            <div class="pg-page-info">
+                Showing @startRecord to @endRecord of @totalFiltered records
+            </div>
+
+            @if (totalPages > 1)
+            {
+                <div class="d-flex align-items-center gap-1">
+                    <a asp-action="Index"
+                       asp-route-page="@(currentPage - 1)"
+                       asp-route-searchString="@searchString"
+                       asp-route-roleFilter="@roleFilter"
+                       asp-route-statusFilter="@statusFilter"
+                       class="pg-page-btn @(currentPage <= 1 ? "disabled" : "")">
+                        &lsaquo; Previous
+                    </a>
+
+                    @for (int i = 1; i <= totalPages; i++)
+                    {
+                        <a asp-action="Index"
+                           asp-route-page="@i"
+                           asp-route-searchString="@searchString"
+                           asp-route-roleFilter="@roleFilter"
+                           asp-route-statusFilter="@statusFilter"
+                           class="pg-page-btn @(i == currentPage ? "active" : "")">
+                            @i
+                        </a>
+                    }
+
+                    <a asp-action="Index"
+                       asp-route-page="@(currentPage + 1)"
+                       asp-route-searchString="@searchString"
+                       asp-route-roleFilter="@roleFilter"
+                       asp-route-statusFilter="@statusFilter"
+                       class="pg-page-btn @(currentPage >= totalPages ? "disabled" : "")">
+                        Next &rsaquo;
+                    </a>
+                </div>
             }
-        </tbody>
-    </table>
+        </div>
+    </div>
 </div>

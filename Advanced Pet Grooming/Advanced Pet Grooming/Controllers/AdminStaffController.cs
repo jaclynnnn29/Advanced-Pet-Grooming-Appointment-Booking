@@ -21,15 +21,32 @@ namespace Advanced_Pet_Grooming.Controllers
         }
 
         // 4.2 READ: View Staff & Groomer Profile Directory
-        public async Task<IActionResult> Index(string? search, string? roleFilter)
+        public async Task<IActionResult> Index(
+            string? searchString,
+            string? roleFilter,
+            string? statusFilter,
+            int page = 1)
         {
             if (!IsAdmin()) return RedirectToAction("Login", "Account");
 
+            int pageSize = 9;
+            if (page < 1) page = 1;
+
+            // 1. Summary KPI Counts (across all accounts)
+            var allStaff = await _context.Staffs.ToListAsync();
+            ViewBag.TotalStaff = allStaff.Count;
+            ViewBag.AdminCount = allStaff.Count(s => s.role == "Admin");
+            ViewBag.StaffCount = allStaff.Count(s => s.role == "Staff");
+            ViewBag.GroomerCount = allStaff.Count(s => s.role == "Groomer");
+
+            // 2. Filtered Query
             var query = _context.Staffs.AsQueryable();
 
-            if (!string.IsNullOrWhiteSpace(search))
+            if (!string.IsNullOrWhiteSpace(searchString))
             {
-                query = query.Where(s => s.staff_name.Contains(search) || s.email.Contains(search));
+                query = query.Where(s =>
+                    s.staff_name.Contains(searchString) ||
+                    s.email.Contains(searchString));
             }
 
             if (!string.IsNullOrWhiteSpace(roleFilter))
@@ -37,9 +54,31 @@ namespace Advanced_Pet_Grooming.Controllers
                 query = query.Where(s => s.role == roleFilter);
             }
 
-            ViewBag.Search = search;
+            if (!string.IsNullOrWhiteSpace(statusFilter))
+            {
+                query = query.Where(s => s.account_status == statusFilter);
+            }
+
+            int totalFiltered = await query.CountAsync();
+            int totalPages = (int)Math.Ceiling(totalFiltered / (double)pageSize);
+            if (totalPages > 0 && page > totalPages) page = totalPages;
+
+            var pagedList = await query
+                .OrderBy(s => s.staff_id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            // 3. ViewBag State for Filters & Pagination Footer
+            ViewBag.SearchString = searchString;
             ViewBag.RoleFilter = roleFilter;
-            return View(await query.OrderBy(s => s.staff_id).ToListAsync());
+            ViewBag.StatusFilter = statusFilter;
+            ViewBag.CurrentPage = page;
+            ViewBag.PageSize = pageSize;
+            ViewBag.TotalFiltered = totalFiltered;
+            ViewBag.TotalPages = totalPages;
+
+            return View(pagedList);
         }
 
         // 4.1 CREATE: Add New Staff / Groomer (GET)
@@ -165,6 +204,41 @@ namespace Advanced_Pet_Grooming.Controllers
             await _context.SaveChangesAsync();
 
             TempData["SuccessMessage"] = $"{staff.staff_name} has been deactivated.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Toggle Active / Inactive Status from Index table
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ToggleStatus(int id)
+        {
+            if (!IsAdmin()) return RedirectToAction("Login", "Account");
+
+            var staff = await _context.Staffs.FindAsync(id);
+            if (staff == null) return NotFound();
+
+            if (string.Equals(staff.account_status, "Active", StringComparison.OrdinalIgnoreCase))
+            {
+                bool hasActiveAppointments = await _context.Appointments
+                    .AnyAsync(a => a.staff_id == id &&
+                                  (a.appointment_status == "Pending" || a.appointment_status == "Confirmed"));
+
+                if (hasActiveAppointments)
+                {
+                    TempData["ErrorMessage"] = $"Unable to deactivate {staff.staff_name}: They still have Pending or Confirmed appointments assigned.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                staff.account_status = "Inactive";
+                TempData["SuccessMessage"] = $"{staff.staff_name} has been deactivated.";
+            }
+            else
+            {
+                staff.account_status = "Active";
+                TempData["SuccessMessage"] = $"{staff.staff_name} has been activated.";
+            }
+
+            await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
     }
