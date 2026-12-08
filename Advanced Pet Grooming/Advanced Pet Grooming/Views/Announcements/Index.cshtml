@@ -394,17 +394,11 @@
                                 Edit
                             </a>
 
-                            <form asp-controller="Announcements"
-                                  asp-action="Delete"
-                                  asp-route-id="@announcement.AnnouncementId"
-                                  method="post"
-                                  class="d-inline"
-                                  onsubmit="return confirm('Delete this announcement?');">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn-pg-danger-sm">
-                                    Delete
-                                </button>
-                            </form>
+                            <button type="button"
+                                    class="btn-pg-danger-sm"
+                                    onclick="openDeleteModal('@announcement.AnnouncementId', '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(announcement.Title))', '@announcement.Status', 'Publish Date: @announcement.StartDate.ToString("yyyy-MM-dd") to @announcement.EndDate.ToString("yyyy-MM-dd")')">
+                                Delete
+                            </button>
                         </div>
                     }
                 </div>
@@ -427,3 +421,114 @@
         </div>
     }
 </div>
+
+@if (ViewBag.IsAdmin == true)
+{
+    <!-- Advanced Delete Confirmation Modal -->
+    <div class="modal fade" id="deleteAnnouncementModal" tabindex="-1" aria-labelledby="deleteAnnouncementModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="border-radius: 22px; border: none; border-top: 6px solid #C94A4A; box-shadow: 0 12px 32px rgba(84, 57, 39, 0.18);">
+                <div class="modal-header border-0 pb-0 pt-4 px-4">
+                    <div class="d-flex align-items-center gap-2">
+                        <span style="background-color: #FDECEA; color: #C94A4A; width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem;">
+                            !
+                        </span>
+                        <div>
+                            <h5 class="modal-title fw-bold mb-0" id="deleteAnnouncementModalLabel" style="color: #543927;">
+                                Delete Announcement
+                            </h5>
+                            <small class="text-muted">This action permanently removes the post from the portal.</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body px-4 py-3" style="color: #543927;">
+                    <!-- Preview Box of the Announcement Being Deleted -->
+                    <div class="p-3 mb-3" style="background-color: #FAF8F3; border: 1px solid #EAE2D0; border-radius: 14px;">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                            <div id="delModalTitle" class="fw-bold" style="font-size: 1rem; color: #543927;"></div>
+                            <span id="delModalStatus" class="badge rounded-pill" style="font-size: 0.75rem;"></span>
+                        </div>
+                        <small id="delModalDates" class="text-muted d-block"></small>
+                    </div>
+
+                    <!-- Safety Type-to-Confirm Input -->
+                    <label for="deleteConfirmInput" class="form-label small fw-bold mb-1" style="color: #543927;">
+                        Type <span style="color: #C94A4A; font-family: monospace; background: #FDECEA; padding: 2px 6px; border-radius: 6px;">DELETE</span> to confirm:
+                    </label>
+                    <input type="text"
+                           id="deleteConfirmInput"
+                           class="form-control"
+                           placeholder="Type DELETE here..."
+                           autocomplete="off"
+                           style="border-radius: 12px; border: 1.5px solid #DFD7C5; background-color: #FCFBF7; color: #543927; font-weight: 600;" />
+                </div>
+
+                <div class="modal-footer border-0 pt-0 pb-4 px-4 d-flex justify-content-end gap-2">
+                    <button type="button"
+                            class="btn"
+                            data-bs-dismiss="modal"
+                            style="background-color: #FFFFFF; color: #543927; border: 1.5px solid #DFD7C5; border-radius: 50px; font-weight: 700; padding: 0.45rem 1.3rem;">
+                        Cancel
+                    </button>
+
+                    <form id="deleteAnnouncementForm" asp-controller="Announcements" asp-action="Delete" method="post" class="m-0">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" id="deleteAnnouncementId" name="id" value="" />
+                        <button type="submit"
+                                id="confirmDeleteBtn"
+                                disabled
+                                style="background-color: #C94A4A; color: #FFFFFF; border: none; border-radius: 50px; font-weight: 700; padding: 0.48rem 1.4rem; opacity: 0.5; transition: all 0.2s ease;">
+                            Confirm Delete
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openDeleteModal(id, title, status, dateRange) {
+            document.getElementById('deleteAnnouncementId').value = id;
+            document.getElementById('delModalTitle').textContent = title;
+            document.getElementById('delModalDates').textContent = dateRange || '';
+
+            const statusBadge = document.getElementById('delModalStatus');
+            statusBadge.textContent = status || 'Announcement';
+
+            // Match your existing status badge colors
+            if (status === 'Active') {
+                statusBadge.style.backgroundColor = '#1B9AAA';
+                statusBadge.style.color = '#FFFFFF';
+            } else if (status === 'Scheduled') {
+                statusBadge.style.backgroundColor = '#F5C76B';
+                statusBadge.style.color = '#543927';
+            } else if (status === 'Expired') {
+                statusBadge.style.backgroundColor = '#543927';
+                statusBadge.style.color = '#FFFFFF';
+            } else {
+                statusBadge.style.backgroundColor = '#F7F4EB';
+                statusBadge.style.color = '#543927';
+            }
+
+            const input = document.getElementById('deleteConfirmInput');
+            const confirmBtn = document.getElementById('confirmDeleteBtn');
+            input.value = '';
+            confirmBtn.disabled = true;
+            confirmBtn.style.opacity = '0.5';
+
+            const modal = new bootstrap.Modal(document.getElementById('deleteAnnouncementModal'));
+            modal.show();
+
+            setTimeout(() => input.focus(), 250);
+        }
+
+        document.getElementById('deleteConfirmInput')?.addEventListener('input', function () {
+            const confirmBtn = document.getElementById('confirmDeleteBtn');
+            const isMatch = this.value.trim().toUpperCase() === 'DELETE';
+            confirmBtn.disabled = !isMatch;
+            confirmBtn.style.opacity = isMatch ? '1' : '0.5';
+        });
+    </script>
+}
