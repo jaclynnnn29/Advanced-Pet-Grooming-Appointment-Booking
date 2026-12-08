@@ -225,9 +225,12 @@
             <h3 class="mb-0 pg-page-title">@(isCustomer ? "My Grooming Appointments" : "Appointment Schedule")</h3>
             <small class="text-muted">@(isCustomer ? "View, reschedule, or cancel your bookings." : "Manage Daily Appointment and Walk-In Grooming Appointments.")</small>
         </div>
-        <a asp-controller="Appointment" asp-action="Create" class="btn btn-pg-teal">
-            + @(isCustomer ? "Book Appointment" : "New Walk-In Booking")
-        </a>
+        @if (!isAdmin)
+        {
+            <a asp-controller="Appointment" asp-action="Create" class="btn btn-pg-teal">
+                + @(isCustomer ? "Book Appointment" : "New Walk-In Booking")
+            </a>
+        }
     </div>
 
     <!-- Alerts -->

@@ -215,6 +215,12 @@ namespace Advanced_Pet_Grooming.Controllers
             if (userId == null)
                 return RedirectToAction("Login", "Account");
 
+            if (string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["Error"] = "Admins have view-only access and cannot create appointments.";
+                return RedirectToAction(nameof(Index));
+            }
+
             ReloadCreateViewBags(role, userId.Value);
             return View(new Appointment { appointment_date = DateTime.Today });
         }
@@ -228,6 +234,12 @@ namespace Advanced_Pet_Grooming.Controllers
 
             if (userId == null)
                 return RedirectToAction("Login", "Account");
+
+            if (string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["Error"] = "Admins have view-only access and cannot create appointments.";
+                return RedirectToAction(nameof(Index));
+            }
 
             if (role == "Customer")
             {
