@@ -14,6 +14,8 @@
     string searchString = ViewBag.SearchString ?? ViewBag.Search ?? "";
     string roleFilter = ViewBag.RoleFilter ?? "";
     string statusFilter = ViewBag.StatusFilter ?? "";
+    string sortOrder = ViewBag.SortOrder ?? "";
+    string nextRoleSort = sortOrder == "role_asc" ? "role_desc" : "role_asc";
 }
 
 <style>
@@ -257,6 +259,37 @@
             background-color: #FCFBF7;
         }
 
+    /* Role Sort Header Link */
+    .pg-sort-link {
+        color: #FFFFFF;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        user-select: none;
+    }
+
+        .pg-sort-link:hover {
+            color: #F5C76B;
+        }
+
+    .pg-sort-arrows {
+        display: inline-flex;
+        flex-direction: column;
+        line-height: 0.72;
+        font-size: 0.62rem;
+    }
+
+        .pg-sort-arrows span {
+            opacity: 0.42;
+            transition: opacity 0.15s ease, color 0.15s ease;
+        }
+
+            .pg-sort-arrows span.active-sort {
+                opacity: 1;
+                color: #F5C76B;
+            }
+
     /* Avatar Circles */
     .pg-staff-avatar {
         width: 40px;
@@ -485,6 +518,8 @@
     <!-- Search & Filter Card -->
     <div class="pg-filter-card mb-4">
         <form asp-action="Index" method="get" class="row g-3 align-items-end">
+            <input type="hidden" name="sortOrder" value="@sortOrder" />
+
             <div class="col-md-5">
                 <label class="pg-filter-label">Search</label>
                 <input type="text"
@@ -529,7 +564,22 @@
                 <thead>
                     <tr>
                         <th>Staff</th>
-                        <th>Role</th>
+                        <th>
+                            <a asp-action="Index"
+                               asp-route-sortOrder="@nextRoleSort"
+                               asp-route-searchString="@searchString"
+                               asp-route-roleFilter="@roleFilter"
+                               asp-route-statusFilter="@statusFilter"
+                               asp-route-page="1"
+                               class="pg-sort-link"
+                               title="Sort by Role (Ascending / Descending)">
+                                <span>Role</span>
+                                <span class="pg-sort-arrows">
+                                    <span class="@(sortOrder == "role_asc" ? "active-sort" : "")">&#9650;</span>
+                                    <span class="@(sortOrder == "role_desc" ? "active-sort" : "")">&#9660;</span>
+                                </span>
+                            </a>
+                        </th>
                         <th>Email</th>
                         <th>Phone No.</th>
                         <th>Status</th>
@@ -655,6 +705,7 @@
                        asp-route-searchString="@searchString"
                        asp-route-roleFilter="@roleFilter"
                        asp-route-statusFilter="@statusFilter"
+                       asp-route-sortOrder="@sortOrder"
                        class="pg-page-btn @(currentPage <= 1 ? "disabled" : "")">
                         &lsaquo; Previous
                     </a>
@@ -666,6 +717,7 @@
                            asp-route-searchString="@searchString"
                            asp-route-roleFilter="@roleFilter"
                            asp-route-statusFilter="@statusFilter"
+                           asp-route-sortOrder="@sortOrder"
                            class="pg-page-btn @(i == currentPage ? "active" : "")">
                             @i
                         </a>
@@ -676,6 +728,7 @@
                        asp-route-searchString="@searchString"
                        asp-route-roleFilter="@roleFilter"
                        asp-route-statusFilter="@statusFilter"
+                       asp-route-sortOrder="@sortOrder"
                        class="pg-page-btn @(currentPage >= totalPages ? "disabled" : "")">
                         Next &rsaquo;
                     </a>
@@ -845,5 +898,4 @@
             }
         });
     </script>
-}
 }

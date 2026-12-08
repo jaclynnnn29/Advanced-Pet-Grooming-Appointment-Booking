@@ -101,6 +101,7 @@ namespace Advanced_Pet_Grooming.Controllers
             string? searchString,
             string? roleFilter,
             string? statusFilter,
+            string? sortOrder,
             int page = 1)
         {
             if (!IsAdmin()) return RedirectToAction("Login", "Account");
@@ -135,20 +136,28 @@ namespace Advanced_Pet_Grooming.Controllers
                 query = query.Where(s => s.account_status == statusFilter);
             }
 
+            // 3. Sort by Role (Ascending / Descending)
+            query = sortOrder switch
+            {
+                "role_asc" => query.OrderBy(s => s.role).ThenBy(s => s.staff_name),
+                "role_desc" => query.OrderByDescending(s => s.role).ThenBy(s => s.staff_name),
+                _ => query.OrderBy(s => s.staff_id)
+            };
+
             int totalFiltered = await query.CountAsync();
             int totalPages = (int)Math.Ceiling(totalFiltered / (double)pageSize);
             if (totalPages > 0 && page > totalPages) page = totalPages;
 
             var pagedList = await query
-                .OrderBy(s => s.staff_id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();
 
-            // 3. ViewBag State for Filters & Pagination Footer
+            // 4. ViewBag State for Filters, Sorting & Pagination Footer
             ViewBag.SearchString = searchString;
             ViewBag.RoleFilter = roleFilter;
             ViewBag.StatusFilter = statusFilter;
+            ViewBag.SortOrder = sortOrder;
             ViewBag.CurrentPage = page;
             ViewBag.PageSize = pageSize;
             ViewBag.TotalFiltered = totalFiltered;
