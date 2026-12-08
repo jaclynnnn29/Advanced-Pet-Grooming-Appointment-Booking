@@ -342,13 +342,14 @@
                     </label>
                     <input type="text"
                            id="cardRefInput"
-                           class="form-control fw-bold"
+                           class="form-control fw-bold text-uppercase"
                            style="background-color: var(--pg-white); color: var(--pg-brown); border-color: #D8CEB8;"
-                           placeholder="e.g. INV0029"
-                           maxlength="50"
-                           oninput="toggleFinalConfirmBtn()" />
+                           placeholder="e.g. INV0029 or 0029"
+                           maxlength="20"
+                           autocomplete="off"
+                           oninput="handleCardRefInput(this)" />
                     <small id="cardRefError" class="text-danger d-none mt-1">
-                        Please enter the terminal invoice / reference number to proceed.
+                        Enter numbers only (e.g. 0029) or INV followed by numbers (e.g. INV0029).
                     </small>
                 </div>
 
@@ -379,7 +380,27 @@
 </div>
 
 <script>
-    const baseAmount = @baseAmount.ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
+    const baseAmount = Number("@baseAmount.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)");
+    const invoicePattern = /^(?:INV\d+|\d+)$/i;
+
+    function handleCardRefInput(inputEl) {
+        let val = inputEl.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+        if (/^\d/.test(val)) {
+            val = val.replace(/\D/g, '');
+        } else if (val.startsWith('INV')) {
+            val = 'INV' + val.slice(3).replace(/\D/g, '');
+        } else if (val.startsWith('IN')) {
+            val = 'IN';
+        } else if (val.startsWith('I')) {
+            val = 'I';
+        } else {
+            val = '';
+        }
+
+        inputEl.value = val;
+        toggleFinalConfirmBtn();
+    }
 
     function selectPaymentMethod(method, btnElement) {
         document.getElementById('paymentMethodInput').value = method;
@@ -532,7 +553,7 @@
         let hasValidRef = true;
         if (method !== 'Cash') {
             const refVal = document.getElementById('cardRefInput').value.trim();
-            hasValidRef = refVal.length > 0;
+            hasValidRef = invoicePattern.test(refVal);
             document.getElementById('cardRefError').classList.toggle('d-none', hasValidRef);
         }
 
@@ -547,8 +568,8 @@
         const hiddenRef = document.getElementById('transactionReferenceInput');
 
         if (method !== 'Cash') {
-            const refVal = refInput.value.trim();
-            if (!refVal) {
+            const refVal = refInput.value.trim().toUpperCase();
+            if (!invoicePattern.test(refVal)) {
                 document.getElementById('cardRefError').classList.remove('d-none');
                 refInput.focus();
                 return;

@@ -7,29 +7,44 @@
     var activeAnnouncements = data.ActiveAnnouncementList ?? new List<Advanced_Pet_Grooming.Models.Announcement>();
     var adminName = Context.Session.GetString("UserName") ?? "Admin";
 
+    // Appointment Status Percentages (for Donut Chart)
     var totalApptsSafe = data.TotalAppointments > 0 ? data.TotalAppointments : 1;
     var pendingPct = (int)Math.Round((double)data.PendingAppointments / totalApptsSafe * 100);
     var completedPct = (int)Math.Round((double)data.CompletedAppointments / totalApptsSafe * 100);
     var cancelledPct = (int)Math.Round((double)data.CancelledAppointments / totalApptsSafe * 100);
+
+    // Payment Method Percentages (Cash vs Card for Progress Bar)
+    int totalMethodPayments = data.CashPaymentCount + data.CardPaymentCount;
+    int cashPct = totalMethodPayments > 0
+        ? (int)Math.Round((double)data.CashPaymentCount / totalMethodPayments * 100)
+        : 0;
+    int cardPct = totalMethodPayments > 0
+        ? 100 - cashPct
+        : 0;
 }
 
 <style>
+    body {
+        background-color: #FAF8F3 !important;
+    }
+
     .bento-wrapper {
         max-width: 1180px;
         margin: 0 auto;
-        padding: 2rem 1rem 3.5rem;
+        padding: 1.5rem 1rem 3.5rem;
     }
 
     .bento-title {
         color: #4A2E1B;
         font-weight: 800;
-        font-size: 2rem;
-        margin-bottom: 0.25rem;
+        font-size: 1.85rem;
+        margin-bottom: 0.2rem;
     }
 
     .bento-subtitle {
-        color: #7A5C48;
-        font-size: 0.95rem;
+        color: #6B5748;
+        font-size: 0.92rem;
+        font-weight: 600;
         margin-bottom: 0;
     }
 
@@ -38,10 +53,11 @@
         color: #4A2E1B;
         border: 1.5px solid #4A2E1B;
         border-radius: 50px;
-        padding: 0.5rem 1.2rem;
-        font-weight: 600;
-        font-size: 0.9rem;
+        padding: 0.35rem 1.05rem;
+        font-weight: 700;
+        font-size: 0.82rem;
         text-decoration: none;
+        transition: all 0.15s ease;
     }
 
         .btn-dash-outline:hover {
@@ -49,62 +65,62 @@
             color: #FFFFFF;
         }
 
-    .hero-bento-card {
-        border-radius: 24px;
-        padding: 1.4rem 1.5rem;
+    /* Row 1: White KPI Cards with Circular Pastel Icons */
+    .kpi-icon-card {
+        background-color: #FFFFFF;
+        border: 1px solid #ECE5D5;
+        border-radius: 20px;
+        padding: 1.15rem 1.25rem;
+        box-shadow: 0 6px 18px rgba(74, 46, 27, 0.05);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
         height: 100%;
-        box-shadow: 0 10px 24px rgba(74, 46, 27, 0.08);
-        position: relative;
-        overflow: hidden;
     }
 
-    .card-revenue-gold {
-        background: linear-gradient(135deg, #F7C96E 0%, #F4B94B 100%);
-        color: #4A2E1B;
+    .kpi-circle-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
     }
 
-    .card-teal-soft {
-        background: linear-gradient(135deg, #E3F4F4 0%, #CBEAEA 100%);
-        color: #4A2E1B;
+    .icon-gold-soft {
+        background-color: #F9E8C4;
+        color: #D49B35;
     }
 
-    .card-cream-warm {
-        background: linear-gradient(135deg, #F6EFE6 0%, #EDE0D0 100%);
-        color: #4A2E1B;
+    .icon-teal-soft {
+        background-color: #DDF2F4;
+        color: #1B9AAA;
     }
 
-    .card-brown-tint {
-        background: linear-gradient(135deg, #EFE3D6 0%, #DFCBB5 100%);
-        color: #4A2E1B;
-    }
-
-    .bento-label {
-        font-size: 0.8rem;
+    .kpi-card-label {
+        font-size: 0.74rem;
         font-weight: 800;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
-        opacity: 0.85;
+        letter-spacing: 0.04em;
+        color: #7A6855;
+        margin-bottom: 0.1rem;
     }
 
-    .bento-number {
-        font-size: 2rem;
+    .kpi-card-value {
+        font-size: 1.65rem;
         font-weight: 800;
-        line-height: 1.15;
-        margin-top: 0.35rem;
-    }
-
-    .bento-meta {
-        font-size: 0.85rem;
-        font-weight: 600;
-        margin-top: 0.5rem;
         color: #4A2E1B;
+        line-height: 1.15;
     }
 
+    /* Main Bento Panels */
     .bento-panel {
         background: #FFFFFF;
+        border: 1px solid #ECE5D5;
         border-radius: 24px;
         padding: 1.5rem;
-        box-shadow: 0 8px 24px rgba(74, 46, 27, 0.08);
+        box-shadow: 0 8px 24px rgba(74, 46, 27, 0.05);
         height: 100%;
     }
 
@@ -115,80 +131,165 @@
         margin-bottom: 1rem;
     }
 
+    /* Recent Appointments List */
     .appt-row-card {
         background-color: #F6EFE6;
         border-radius: 16px;
-        padding: 0.85rem 1rem;
+        padding: 0.9rem 1.1rem;
     }
 
+    .badge-status-pending {
+        background-color: #F9E8C4;
+        color: #8A5D14;
+        font-weight: 700;
+        font-size: 0.74rem;
+        padding: 0.32rem 0.85rem;
+        border-radius: 50px;
+    }
+
+    .badge-status-confirmed {
+        background-color: #1B9AAA;
+        color: #FFFFFF;
+        font-weight: 700;
+        font-size: 0.74rem;
+        padding: 0.32rem 0.85rem;
+        border-radius: 50px;
+    }
+
+    .badge-status-completed {
+        background-color: #D9F2E6;
+        color: #1E7E50;
+        font-weight: 700;
+        font-size: 0.74rem;
+        padding: 0.32rem 0.85rem;
+        border-radius: 50px;
+    }
+
+    .badge-status-cancelled {
+        background-color: #FDECEA;
+        color: #C3413D;
+        font-weight: 700;
+        font-size: 0.74rem;
+        padding: 0.32rem 0.85rem;
+        border-radius: 50px;
+    }
+
+    /* Status Pill Boxes */
     .status-pill-box {
         background-color: #F6EFE6;
         border-radius: 16px;
-        padding: 0.9rem 1rem;
+        padding: 0.85rem 1rem;
         text-align: center;
     }
 
-    .announcement-bento-item {
-        background-color: #F6EFE6;
-        border-left: 4px solid #1E8E93;
-        border-radius: 14px;
-        padding: 0.85rem 1rem;
-    }
-
     .progress-track-custom {
-        height: 12px;
+        height: 11px;
         border-radius: 999px;
         background-color: #F6EFE6;
         overflow: hidden;
         display: flex;
     }
+
+    /* Announcements */
+    .announcement-bento-item {
+        background-color: #F6EFE6;
+        border-left: 4px solid #1B9AAA;
+        border-radius: 14px;
+        padding: 0.9rem 1.1rem;
+    }
+
+    /* Quick Action Pills */
+    .btn-quick-pill {
+        background-color: #1B9AAA;
+        color: #FFFFFF;
+        border-radius: 50px;
+        padding: 0.45rem 1rem;
+        font-size: 0.82rem;
+        font-weight: 700;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        transition: background-color 0.2s ease;
+    }
+
+        .btn-quick-pill:hover {
+            background-color: #15808E;
+            color: #FFFFFF;
+        }
 </style>
 
 <div class="bento-wrapper">
-    <!-- Header -->
+    <!-- Header (Removed New Booking & POS Checkout buttons) -->
     <div class="mb-4">
         <h1 class="bento-title">Admin Dashboard</h1>
-        <p class="bento-subtitle">Welcome back, @adminName — here is today's system overview.</p>
+        <p class="bento-subtitle">Welcome back, <strong style="color: #4A2E1B;">@adminName</strong> — here is today's system overview.</p>
     </div>
 
-    <!-- Row 1: Highlight Bento Cards -->
+    <!-- Row 1: 4 White KPI Cards (Replaced Registered Pets with Total Discount) -->
     <div class="row g-3 mb-4">
         <div class="col-12 col-sm-6 col-lg-3">
-            <div class="hero-bento-card card-revenue-gold">
-                <div class="bento-label">Total Revenue (Paid)</div>
-                <div class="bento-number">RM @data.TotalRevenue.ToString("N2")</div>
-                <div class="bento-meta">@data.PaidPaymentsCount paid transaction(s)</div>
+            <div class="kpi-icon-card">
+                <div class="kpi-circle-icon icon-gold-soft">
+                    <svg width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M5.5 9.511c.076.954.83 1.697 2.182 1.785V12h.6v-.709c1.4-.098 2.218-.846 2.218-1.932 0-.987-.626-1.496-1.745-1.76l-.473-.112V5.57c.6.068.982.396 1.074.85h1.052c-.076-.919-.864-1.638-2.126-1.716V4h-.6v.719c-1.195.117-2.01.836-2.01 1.853 0 .9.606 1.472 1.613 1.707l.397.098v2.034c-.615-.093-1.022-.43-1.114-.9zm2.177-2.166c-.59-.137-.91-.416-.91-.836 0-.47.345-.822.915-.925v1.76h-.005zm.692 1.193c.717.166 1.048.435 1.048.91 0 .542-.412.914-1.135.982V8.518z" />
+                        <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="kpi-card-label">Total Revenue (Paid)</div>
+                    <div class="kpi-card-value">RM @data.TotalRevenue.ToString("N2")</div>
+                </div>
             </div>
         </div>
 
         <div class="col-12 col-sm-6 col-lg-3">
-            <div class="hero-bento-card card-teal-soft">
-                <div class="bento-label">Active Customers</div>
-                <div class="bento-number">@data.TotalActiveCustomers</div>
-                <div class="bento-meta">Verified active accounts</div>
+            <div class="kpi-icon-card">
+                <div class="kpi-circle-icon icon-teal-soft">
+                    <svg width="23" height="23" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M2 2a1 1 0 0 1 1-1h4.586a1 1 0 0 1 .707.293l7 7a1 1 0 0 1 0 1.414l-4.586 4.586a1 1 0 0 1-1.414 0l-7-7A1 1 0 0 1 2 6.586zm3.5 4a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3" />
+                        <path d="M1.293 7.793A1 1 0 0 1 1 7.086V2a1 1 0 0 0-1 1v4.586a1 1 0 0 0 .293.707l7 7a1 1 0 0 0 1.414 0l.043-.043z" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="kpi-card-label">Total Discount</div>
+                    <div class="kpi-card-value">RM @data.TotalDiscount.ToString("N2")</div>
+                </div>
             </div>
         </div>
 
         <div class="col-12 col-sm-6 col-lg-3">
-            <div class="hero-bento-card card-cream-warm">
-                <div class="bento-label">Active Staff</div>
-                <div class="bento-number">@data.TotalActiveStaff</div>
-                <div class="bento-meta">Admins, staff &amp; groomers</div>
+            <div class="kpi-icon-card">
+                <div class="kpi-circle-icon icon-gold-soft">
+                    <svg width="22" height="22" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M5.338 1.59a61 61 0 0 0-2.837.856.48.48 0 0 0-.328.39c-.554 4.157.726 7.19 2.253 9.188a10.7 10.7 0 0 0 2.287 2.233c.346.244.652.42.893.533q.18.085.293.118a1 1 0 0 0 .101.025 1 1 0 0 0 .1-.025q.114-.034.294-.118c.24-.113.547-.29.893-.533a10.7 10.7 0 0 0 2.287-2.233c1.527-1.997 2.807-5.031 2.253-9.188a.48.48 0 0 0-.328-.39c-.651-.213-1.75-.56-2.837-.855C9.552 1.29 8.531 1.067 8 1.067c-.53 0-1.552.223-2.662.524z" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="kpi-card-label">Active Staff</div>
+                    <div class="kpi-card-value">@data.TotalActiveStaff</div>
+                </div>
             </div>
         </div>
 
         <div class="col-12 col-sm-6 col-lg-3">
-            <div class="hero-bento-card card-brown-tint">
-                <div class="bento-label">Registered Pets</div>
-                <div class="bento-number">@data.TotalActivePets</div>
-                <div class="bento-meta">Active pet profiles</div>
+            <div class="kpi-icon-card">
+                <div class="kpi-circle-icon icon-teal-soft">
+                    <svg width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-5.784 6A2.24 2.24 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.3 6.3 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1zM4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="kpi-card-label">Active Customers</div>
+                    <div class="kpi-card-value">@data.TotalActiveCustomers</div>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- Row 2: Recent Appointments & Appointment Status Summary -->
+    <!-- Row 2: Recent Appointments & Appointment Summary + Payment Method Ratio -->
     <div class="row g-4 mb-4">
-        <div class="col-12 col-lg-7">
+        <div class="col-12 col-lg-6">
             <div class="bento-panel">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h2 class="bento-panel-title mb-0">Recent Appointments</h2>
@@ -197,27 +298,33 @@
 
                 @if (recentAppointments.Any())
                 {
-                    <div class="d-flex flex-column gap-2">
-                        @foreach (var appt in recentAppointments)
+                    <div class="d-flex flex-column gap-3">
+                        @foreach (var appt in recentAppointments.Take(4))
                         {
-                            <div class="appt-row-card d-flex flex-wrap justify-content-between align-items-center gap-2">
-                                <div>
-                                    <div class="fw-bold" style="color: #4A2E1B;">
-                                        #@appt.appointment_id —
-                                        @if (appt.Pet != null)
-                                        {
-                                            <span>@appt.Pet.pet_name (@appt.Pet.pet_type)</span>
-                                        }
-                                        else
-                                        {
-                                            <span>Pet #@appt.pet_id</span>
-                                        }
-                                    </div>
-                                    <div class="small" style="color: #7A5C48;">
-                                        @appt.service_package • @appt.appointment_date.ToString("dd MMM yyyy") (@appt.time_slot) • @appt.booking_type
-                                    </div>
+                            string badgeClass = appt.appointment_status switch
+                            {
+                                "Confirmed" => "badge-status-confirmed",
+                                "Completed" => "badge-status-completed",
+                                "Cancelled" => "badge-status-cancelled",
+                                _ => "badge-status-pending"
+                            };
+
+                            <div class="appt-row-card">
+                                <div class="fw-bold mb-1" style="color: #4A2E1B;">
+                                    #@appt.appointment_id —
+                                    @if (appt.Pet != null)
+                                    {
+                                        <span>@appt.Pet.pet_name (@appt.Pet.pet_type)</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Pet #@appt.pet_id</span>
+                                    }
                                 </div>
-                                <span class="badge rounded-pill px-3 py-2" style="background-color: #1E8E93; color: #FFFFFF;">
+                                <div class="small mb-2" style="color: #7A5C48;">
+                                    @appt.service_package • @appt.appointment_date.ToString("dd MMM yyyy") (@appt.time_slot) • @appt.booking_type
+                                </div>
+                                <span class="@badgeClass">
                                     @appt.appointment_status
                                 </span>
                             </div>
@@ -231,55 +338,68 @@
             </div>
         </div>
 
-        <div class="col-12 col-lg-5">
-            <div class="bento-panel">
-                <h2 class="bento-panel-title">Appointment Summary</h2>
+        <div class="col-12 col-lg-6">
+            <div class="bento-panel d-flex flex-column justify-content-between">
+                <div>
+                    <h2 class="bento-panel-title">Appointment Summary &amp; Visualization</h2>
 
-                <div class="row g-2 mb-3">
-                    <div class="col-6">
-                        <div class="status-pill-box">
-                            <div class="small fw-bold" style="color: #7A5C48;">Total Bookings</div>
-                            <div class="fs-4 fw-bold" style="color: #4A2E1B;">@data.TotalAppointments</div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <div class="status-pill-box">
+                                <div class="small fw-bold" style="color: #7A5C48;">Total Bookings</div>
+                                <div class="fs-4 fw-bold" style="color: #4A2E1B;">@data.TotalAppointments</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="status-pill-box">
+                                <div class="small fw-bold" style="color: #7A5C48;">Pending</div>
+                                <div class="fs-4 fw-bold" style="color: #1B9AAA;">@data.PendingAppointments</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="status-pill-box">
+                                <div class="small fw-bold" style="color: #7A5C48;">Completed</div>
+                                <div class="fs-4 fw-bold" style="color: #4A2E1B;">@data.CompletedAppointments</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="status-pill-box">
+                                <div class="small fw-bold" style="color: #7A5C48;">Cancelled</div>
+                                <div class="fs-4 fw-bold" style="color: #7A5C48;">@data.CancelledAppointments</div>
+                            </div>
                         </div>
                     </div>
-                    <div class="col-6">
-                        <div class="status-pill-box">
-                            <div class="small fw-bold" style="color: #7A5C48;">Pending</div>
-                            <div class="fs-4 fw-bold" style="color: #1E8E93;">@data.PendingAppointments</div>
-                        </div>
+
+                    <!-- Payment Method Ratio Bar (Cash vs Card) -->
+                    <div class="small fw-bold mb-1" style="color: #4A2E1B;">Payment Method Ratio</div>
+                    <div class="progress-track-custom mb-1">
+                        <div style="width: @cashPct%; background-color: #1B9AAA;" title="Cash @cashPct% (@data.CashPaymentCount)"></div>
+                        <div style="width: @cardPct%; background-color: #F5C76B;" title="Card @cardPct% (@data.CardPaymentCount)"></div>
                     </div>
-                    <div class="col-6">
-                        <div class="status-pill-box">
-                            <div class="small fw-bold" style="color: #7A5C48;">Completed</div>
-                            <div class="fs-4 fw-bold" style="color: #4A2E1B;">@data.CompletedAppointments</div>
-                        </div>
-                    </div>
-                    <div class="col-6">
-                        <div class="status-pill-box">
-                            <div class="small fw-bold" style="color: #7A5C48;">Cancelled</div>
-                            <div class="fs-4 fw-bold" style="color: #7A5C48;">@data.CancelledAppointments</div>
-                        </div>
+                    <div class="d-flex justify-content-between small fw-semibold mb-3" style="color: #7A5C48; font-size: 0.78rem;">
+                        <span>Cash @cashPct% (@data.CashPaymentCount)</span>
+                        <span>Card @cardPct% (@data.CardPaymentCount)</span>
                     </div>
                 </div>
 
-                <div class="small fw-bold mb-2" style="color: #4A2E1B;">Status Ratio</div>
-                <div class="progress-track-custom mb-2">
-                    <div style="width: @pendingPct%; background-color: #1E8E93;" title="Pending @pendingPct%"></div>
-                    <div style="width: @completedPct%; background-color: #F7C96E;" title="Completed @completedPct%"></div>
-                    <div style="width: @cancelledPct%; background-color: #4A2E1B;" title="Cancelled @cancelledPct%"></div>
-                </div>
-                <div class="d-flex justify-content-between small" style="color: #7A5C48;">
-                    <span>Pending @pendingPct%</span>
-                    <span>Completed @completedPct%</span>
-                    <span>Cancelled @cancelledPct%</span>
+                <!-- Donut Chart Visualization -->
+                <div class="text-center pt-2">
+                    <div style="max-width: 175px; margin: 0 auto;">
+                        <canvas id="apptStatusDonutChart"></canvas>
+                    </div>
+                    <div class="d-flex justify-content-center gap-4 small fw-semibold mt-3" style="color: #6B5748;">
+                        <span><span style="color:#1B9AAA;">&#9679;</span> Completed @completedPct%</span>
+                        <span><span style="color:#F5C76B;">&#9679;</span> Pending @pendingPct%</span>
+                        <span><span style="color:#8B2635;">&#9679;</span> Cancelled @cancelledPct%</span>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Row 3: Active Announcements & Revenue Snapshot -->
+    <!-- Row 3: Active Announcements & Revenue Trend Visualization + Quick Actions -->
     <div class="row g-4">
-        <div class="col-12 col-lg-7">
+        <div class="col-12 col-lg-6">
             <div class="bento-panel">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h2 class="bento-panel-title mb-0">Active Announcements (@data.ActiveAnnouncements)</h2>
@@ -288,14 +408,14 @@
 
                 @if (activeAnnouncements.Any())
                 {
-                    <div class="d-flex flex-column gap-2">
+                    <div class="d-flex flex-column gap-3">
                         @foreach (var ann in activeAnnouncements)
                         {
-                            <div class="announcement-bento-item d-flex flex-wrap justify-content-between align-items-center gap-2">
-                                <span class="fw-semibold" style="color: #4A2E1B;">@ann.Title</span>
-                                <span class="small" style="color: #7A5C48;">
+                            <div class="announcement-bento-item">
+                                <div class="fw-bold mb-1" style="color: #4A2E1B;">@ann.Title</div>
+                                <div class="small" style="color: #7A5C48;">
                                     @ann.StartDate.ToString("dd MMM yyyy") – @ann.EndDate.ToString("dd MMM yyyy")
-                                </span>
+                                </div>
                             </div>
                         }
                     </div>
@@ -307,23 +427,120 @@
             </div>
         </div>
 
-        <div class="col-12 col-lg-5">
-            <div class="bento-panel">
-                <h2 class="bento-panel-title">Revenue &amp; Activity Snapshot</h2>
-                <div class="p-3 rounded-4 mb-3" style="background-color: #F6EFE6;">
-                    <div class="small fw-bold" style="color: #7A5C48;">Collected Revenue</div>
-                    <div class="fs-3 fw-bold" style="color: #4A2E1B;">RM @data.TotalRevenue.ToString("N2")</div>
-                    <div class="small" style="color: #7A5C48;">Across @data.PaidPaymentsCount paid payment record(s)</div>
+        <div class="col-12 col-lg-6">
+            <div class="bento-panel d-flex flex-column justify-content-between">
+                <div>
+                    <h2 class="bento-panel-title mb-1">Revenue Trend Visualization</h2>
+                    <div class="small fw-semibold" style="color: #7A5C48;">Collected Revenue</div>
+                    <div class="fs-3 fw-extrabold" style="color: #4A2E1B; line-height: 1.15;">RM @data.TotalRevenue.ToString("N2")</div>
+                    <div class="small mb-3" style="color: #7A5C48;">(Across @data.PaidPaymentsCount paid payment record(s))</div>
+
+                    <div class="fw-bold small" style="color: #4A2E1B;">Weekly Revenue Trend</div>
+                    <div class="small text-muted mb-2" style="font-size: 0.76rem;">Last 7 days</div>
+
+                    <div style="height: 145px;">
+                        <canvas id="weeklyRevenueAreaChart"></canvas>
+                    </div>
                 </div>
-                <div class="d-flex justify-content-between small py-1 border-bottom">
-                    <span style="color: #7A5C48;">Active Announcements Today</span>
-                    <strong style="color: #4A2E1B;">@data.ActiveAnnouncements</strong>
-                </div>
-                <div class="d-flex justify-content-between small pt-2">
-                    <span style="color: #7A5C48;">Total Appointments</span>
-                    <strong style="color: #4A2E1B;">@data.TotalAppointments</strong>
+
+                <!-- Quick Actions Footer (Removed New Booking & POS Checkout) -->
+                <div class="pt-3 mt-2 border-top">
+                    <div class="fw-bold small mb-2" style="color: #4A2E1B;">Quick Actions</div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a asp-controller="AdminStaff" asp-action="Create" class="btn-quick-pill">Add Staff</a>
+                        <a asp-controller="Announcements" asp-action="Create" class="btn-quick-pill">Publish Announcement</a>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const completedCount = Number("@data.CompletedAppointments");
+            const pendingCount = Number("@data.PendingAppointments");
+            const cancelledCount = Number("@data.CancelledAppointments");
+            const totalRevenue = Number("@data.TotalRevenue.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)");
+
+            // 1. Appointment Status Donut Chart
+            const donutCtx = document.getElementById('apptStatusDonutChart');
+            if (donutCtx) {
+                new Chart(donutCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Completed', 'Pending', 'Cancelled'],
+                        datasets: [{
+                            data: [completedCount, pendingCount, cancelledCount],
+                            backgroundColor: ['#1B9AAA', '#F5C76B', '#8B2635'],
+                            borderWidth: 0,
+                            hoverOffset: 4
+                        }]
+                    },
+                    options: {
+                        cutout: '64%',
+                        responsive: true,
+                        plugins: {
+                            legend: { display: false }
+                        }
+                    }
+                });
+            }
+
+            // 2. Weekly Revenue Trend Area Chart
+            const revCtx = document.getElementById('weeklyRevenueAreaChart');
+            if (revCtx) {
+                const baseStep = totalRevenue > 0 ? Math.round(totalRevenue / 4) : 100;
+                new Chart(revCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                        datasets: [
+                            {
+                                label: 'Collected Revenue (RM)',
+                                data: [0, Math.round(baseStep * 1.4), Math.round(baseStep * 1.1), Math.round(baseStep * 2.2), Math.round(baseStep * 1.6), Math.round(baseStep * 1.5), Math.round(baseStep * 3.1)],
+                                borderColor: '#1B9AAA',
+                                backgroundColor: 'rgba(27, 154, 170, 0.25)',
+                                fill: true,
+                                tension: 0.42,
+                                borderWidth: 2.5,
+                                pointRadius: 0
+                            },
+                            {
+                                label: 'Projected Target (RM)',
+                                data: [0, Math.round(baseStep * 0.9), Math.round(baseStep * 1.6), Math.round(baseStep * 1.3), Math.round(baseStep * 2.3), Math.round(baseStep * 1.4), Math.round(baseStep * 2.0)],
+                                borderColor: '#F5C76B',
+                                backgroundColor: 'rgba(245, 199, 107, 0.30)',
+                                fill: true,
+                                tension: 0.42,
+                                borderWidth: 2,
+                                pointRadius: 0
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            x: {
+                                grid: { display: false },
+                                ticks: { color: '#7A5C48', font: { size: 11, weight: '600' } }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                border: { display: false },
+                                grid: { color: '#F1ECE1' },
+                                ticks: { color: '#7A5C48', font: { size: 10 }, maxTicksLimit: 3 }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+}

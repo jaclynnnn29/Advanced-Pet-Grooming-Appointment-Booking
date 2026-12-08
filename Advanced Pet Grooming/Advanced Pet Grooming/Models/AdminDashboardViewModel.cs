@@ -14,9 +14,13 @@
         public decimal TotalRevenue { get; set; }
         public int PaidPaymentsCount { get; set; }
 
+        // Discount & Payment Method Ratio Metrics
+        public decimal TotalDiscount { get; set; }
+        public int CashPaymentCount { get; set; }
+        public int CardPaymentCount { get; set; }
+
         // Recent Lists for Quick Overview
         public List<Appointment> RecentAppointments { get; set; } = new();
         public List<Announcement> ActiveAnnouncementList { get; set; } = new();
-
     }
 }
