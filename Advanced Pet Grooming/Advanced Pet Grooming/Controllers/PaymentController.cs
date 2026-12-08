@@ -35,17 +35,17 @@ namespace Advanced_Pet_Grooming.Controllers
             return 0m;
         }
 
-        // Helper: Splits into itemized lines
+        // Helper: Splits into itemized lines matching appointment-create.js menu & add-on prices
         private List<PosLineItem> ParseServiceLineItems(string? servicePackage, decimal totalPackagePrice)
         {
             var items = new List<PosLineItem>();
             if (string.IsNullOrWhiteSpace(servicePackage))
                 return items;
 
-            // Strip the trailing " - RM 160" portion
+            // Strip the trailing " - RM 380" portion
             string cleanText = Regex.Replace(servicePackage, @"\s*-\s*RM\s*\d+(?:\.\d{1,2})?\s*$", "", RegexOptions.IgnoreCase).Trim();
 
-            // Split main package and add-ons: "Dog Basic Grooming (Size S) + Detick, Deshedding"
+            // Split main package and add-ons
             var parts = cleanText.Split('+', 2, StringSplitOptions.TrimEntries);
             string mainPackage = parts[0];
 
@@ -55,10 +55,17 @@ namespace Advanced_Pet_Grooming.Controllers
 
             var addOnPrices = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
             {
+                // Dog Extras (matches appointment-create.js)
+                { "Functioning Shampoo", 20m },
                 { "Detick", 45m },
                 { "Deshedding", 50m },
-                { "Degreasing Care", 40m },
-                { "Functioning Shampoo", 35m }
+                { "Detangle", 50m },
+
+                // Cat Extras (matches appointment-create.js)
+                { "Oatmeal Shampoo", 20m },
+                { "Degreasing Care", 30m },
+                { "Deflea Treatment", 40m },
+                { "De-Shedding & Detangle", 45m }
             };
 
             decimal addOnSum = 0m;

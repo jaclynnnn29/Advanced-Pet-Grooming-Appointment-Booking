@@ -3,6 +3,7 @@
     ViewData["Title"] = "Appointments";
     var role = Context.Session.GetString("UserRole");
     bool isCustomer = role == "Customer";
+    bool isAdmin = string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase);
 
     var statusOptions = new[] { "Pending", "Completed", "Cancelled" };
 }
@@ -168,6 +169,18 @@
         padding: 0.35rem 0.9rem;
         border-radius: 50px;
         display: inline-block;
+    }
+
+    .pg-pill-unpaid {
+        background-color: #FDECEA;
+        color: #C3413D;
+        border: 1px solid #F5C2C0;
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 0.35rem 0.9rem;
+        border-radius: 50px;
+        display: inline-block;
+        white-space: nowrap;
     }
 
     .btn-pg-reschedule {
@@ -336,12 +349,19 @@
                                     {
                                         if (item.appointment_status != "Cancelled" && item.appointment_status != "Completed")
                                         {
-                                            <a asp-controller="Payment"
-                                               asp-action="Create"
-                                               asp-route-appointmentId="@item.appointment_id"
-                                               class="btn btn-sm btn-pg-teal text-nowrap">
-                                                Make Payment
-                                            </a>
+                                            if (!isAdmin)
+                                            {
+                                                <a asp-controller="Payment"
+                                                   asp-action="Create"
+                                                   asp-route-appointmentId="@item.appointment_id"
+                                                   class="btn btn-sm btn-pg-teal text-nowrap">
+                                                    Make Payment
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <span class="pg-pill-unpaid">Unpaid</span>
+                                            }
                                         }
                                         else if (item.appointment_status == "Completed")
                                         {

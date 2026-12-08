@@ -54,15 +54,54 @@ namespace Advanced_Pet_Grooming.Controllers
 
             var validPaidStatuses = new[] { "paid", "completed", "success" };
 
-            var paidPaymentsQuery = _context.Payments
+            var paidPayments = await _context.Payments
                 .Where(p => p.payment_status != null &&
-                            validPaidStatuses.Contains(p.payment_status.Trim().ToLower()));
+                            validPaidStatuses.Contains(p.payment_status.Trim().ToLower()))
+                .ToListAsync();
 
-            decimal totalRevenue = await paidPaymentsQuery
-                .SumAsync(p => (decimal?)p.total_amount) ?? 0m;
+            decimal totalRevenue = paidPayments.Sum(p => p.total_amount);
+            int paidPaymentsCount = paidPayments.Count;
 
-            int paidPaymentsCount = await paidPaymentsQuery
-                .CountAsync();
+            // Parse "Method: Cash" / "Method: Card" and "Discount: RM 15.00" from Payment.invoice_details
+            decimal totalDiscount = 0m;
+            int cashPaymentCount = 0;
+            int cardPaymentCount = 0;
+
+            foreach (var p in paidPayments)
+            {
+                if (string.IsNullOrWhiteSpace(p.invoice_details))
+                    continue;
+
+                // Extract Discount: RM XX.XX
+                var discountMatch = System.Text.RegularExpressions.Regex.Match(
+                    p.invoice_details,
+                    @"Discount:\s*RM\s*(\d+(?:\.\d{1,2})?)",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+                if (discountMatch.Success && decimal.TryParse(discountMatch.Groups[1].Value, out decimal disc))
+                {
+                    totalDiscount += disc;
+                }
+
+                // Extract Method: Cash or Method: Card
+                var methodMatch = System.Text.RegularExpressions.Regex.Match(
+                    p.invoice_details,
+                    @"Method:\s*([^|]+)",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+                if (methodMatch.Success)
+                {
+                    string method = methodMatch.Groups[1].Value.Trim();
+                    if (method.StartsWith("Cash", StringComparison.OrdinalIgnoreCase))
+                    {
+                        cashPaymentCount++;
+                    }
+                    else if (method.Contains("Card", StringComparison.OrdinalIgnoreCase))
+                    {
+                        cardPaymentCount++;
+                    }
+                }
+            }
 
             var recentAppointments = await _context.Appointments
                 .Include(a => a.Customer)
@@ -89,6 +128,9 @@ namespace Advanced_Pet_Grooming.Controllers
                 ActiveAnnouncements = activeAnnouncements,
                 TotalRevenue = totalRevenue,
                 PaidPaymentsCount = paidPaymentsCount,
+                TotalDiscount = totalDiscount,
+                CashPaymentCount = cashPaymentCount,
+                CardPaymentCount = cardPaymentCount,
                 RecentAppointments = recentAppointments,
                 ActiveAnnouncementList = activeAnnouncementList
             };

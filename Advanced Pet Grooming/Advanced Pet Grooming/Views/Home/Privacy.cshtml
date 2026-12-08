@@ -1,6 +1,227 @@
 ﻿@{
     ViewData["Title"] = "Privacy Policy";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<style>
+    :root {
+        --pg-teal: #1B9AAA;
+        --pg-teal-dark: #15808E;
+        --pg-yellow: #F5C76B;
+        --pg-brown: #543927;
+        --pg-cream: #F7F4EB;
+        --pg-white: #FFFFFF;
+    }
+
+    body {
+        background-color: #FAF8F3 !important;
+    }
+
+    .pg-privacy-wrapper {
+        max-width: 920px;
+        margin: 0 auto;
+    }
+
+    .pg-page-title {
+        color: var(--pg-brown);
+        font-weight: 800;
+    }
+
+    .pg-privacy-card {
+        background-color: var(--pg-white);
+        border-radius: 22px;
+        border-top: 6px solid var(--pg-yellow);
+        box-shadow: 0 8px 24px rgba(84, 57, 39, 0.07);
+        padding: 2.25rem 2.5rem;
+        color: var(--pg-brown);
+    }
+
+    .pg-meta-pill {
+        background-color: #E2F5F8;
+        color: #167987;
+        font-weight: 700;
+        font-size: 0.8rem;
+        padding: 0.35rem 0.9rem;
+        border-radius: 50px;
+        display: inline-block;
+    }
+
+    .pg-section-box {
+        background-color: #FCFBF7;
+        border: 1px solid #EFE8D8;
+        border-radius: 16px;
+        padding: 1.35rem 1.5rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .pg-section-heading {
+        color: var(--pg-brown);
+        font-weight: 800;
+        font-size: 1.1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .pg-num-badge {
+        background-color: var(--pg-teal);
+        color: var(--pg-white);
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        font-size: 0.85rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .pg-privacy-list {
+        margin-bottom: 0;
+        padding-left: 1.25rem;
+    }
+
+        .pg-privacy-list li {
+            margin-bottom: 0.45rem;
+            line-height: 1.6;
+            font-size: 0.94rem;
+        }
+
+            .pg-privacy-list li:last-child {
+                margin-bottom: 0;
+            }
+
+    .btn-pg-teal {
+        background-color: var(--pg-teal);
+        color: var(--pg-white);
+        border: none;
+        border-radius: 50px;
+        font-weight: 700;
+        padding: 0.55rem 1.4rem;
+        text-decoration: none;
+        transition: background-color 0.2s ease;
+    }
+
+        .btn-pg-teal:hover {
+            background-color: var(--pg-teal-dark);
+            color: var(--pg-white);
+        }
+
+    @@media (max-width: 576px) {
+        .pg-privacy-card {
+            padding: 1.5rem 1.25rem;
+        }
+    }
+</style>
+
+<div class="container py-4">
+    <div class="pg-privacy-wrapper">
+        <!-- Header Row -->
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <div>
+                <h3 class="mb-1 pg-page-title">Privacy Policy</h3>
+                <small class="text-muted">How PickAGroom collects, uses, and protects your personal and pet records.</small>
+            </div>
+            <a asp-controller="Home" asp-action="Index" class="btn-pg-teal">
+                &larr; Back to Home
+            </a>
+        </div>
+
+        <!-- Main Card -->
+        <div class="pg-privacy-card">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-3 mb-4 border-bottom" style="border-color: #EFE8D8 !important;">
+                <div>
+                    <h4 class="fw-bold mb-1" style="color: var(--pg-brown);">PickAGroom Data Protection &amp; Privacy Notice</h4>
+                    <p class="text-muted small mb-0">
+                        PickAGroom (&ldquo;we,&rdquo; &ldquo;our,&rdquo; or &ldquo;us&rdquo;) operates the PickAGroom Pet Grooming Appointment &amp; Management System.
+                    </p>
+                </div>
+                <span class="pg-meta-pill">Effective: 08 Dec 2026</span>
+            </div>
+
+            <!-- Section 1 -->
+            <div class="pg-section-box">
+                <div class="pg-section-heading">
+                    <span class="pg-num-badge">1</span>
+                    <span>Information We Collect</span>
+                </div>
+                <ul class="pg-privacy-list">
+                    <li><strong>Customer Account Information:</strong> Full name, email address, phone number, encrypted password hashes, and account status.</li>
+                    <li><strong>Pet Profile &amp; Health Records:</strong> Pet name, species (Dog or Cat), size category or coat length, photos, vaccination status, vaccination expiry dates, and medical or behavioral notes.</li>
+                    <li><strong>Appointment &amp; Scheduling Data:</strong> Selected grooming packages, optional add-on treatments, preferred dates and time slots, booking type (Online or Walk-in), assigned groomer, and appointment status.</li>
+                    <li><strong>Billing &amp; Transaction Records:</strong> Itemized service charges, applied discounts, payment methods (Cash or Card), transaction reference numbers, and payment timestamps.</li>
+                    <li><strong>Staff &amp; Groomer Records:</strong> Staff name, assigned role (Admin, Staff, or Groomer), work email, phone number, profile photo, and shift records.</li>
+                </ul>
+            </div>
+
+            <!-- Section 2 -->
+            <div class="pg-section-box">
+                <div class="pg-section-heading">
+                    <span class="pg-num-badge">2</span>
+                    <span>How We Use Your Information</span>
+                </div>
+                <ul class="pg-privacy-list">
+                    <li><strong>Conflict-Free Appointment Scheduling:</strong> Managing online and walk-in bookings while preventing groomer double-booking and enforcing slot capacity limits.</li>
+                    <li><strong>Pet Health &amp; Salon Safety:</strong> Automatically validating pet vaccination status and expiry dates before confirming appointments to protect all animals and staff.</li>
+                    <li><strong>POS Checkout &amp; Receipt Generation:</strong> Calculating grooming package tiers, add-on treatments, and discounts accurately and generating payment records.</li>
+                    <li><strong>Store Announcements &amp; Updates:</strong> Publishing holiday notices, service updates, and promotional announcements to registered users.</li>
+                    <li><strong>Account Authentication &amp; Security:</strong> Verifying user login sessions and enforcing role-based access controls across the platform.</li>
+                </ul>
+            </div>
+
+            <!-- Section 3 -->
+            <div class="pg-section-box">
+                <div class="pg-section-heading">
+                    <span class="pg-num-badge">3</span>
+                    <span>Role-Based Access &amp; Data Sharing</span>
+                </div>
+                <p class="small mb-2">
+                    We do <strong>not</strong> sell, rent, or trade personal data to third parties. Internal access is strictly separated by user role:
+                </p>
+                <ul class="pg-privacy-list">
+                    <li><strong>Customers (Pet Owners):</strong> Can view and manage only their own personal profile, registered pets, appointments, and billing receipts.</li>
+                    <li><strong>Staff &amp; Groomers:</strong> Can view assigned daily grooming schedules, pet medical/vaccination notes prior to sessions, and process walk-in bookings or POS payments.</li>
+                    <li><strong>System Administrators:</strong> Oversee staff rosters, customer/pet records, schedules, announcements, and financial summaries with view-only POS controls.</li>
+                </ul>
+            </div>
+
+            <!-- Section 4 -->
+            <div class="pg-section-box">
+                <div class="pg-section-heading">
+                    <span class="pg-num-badge">4</span>
+                    <span>Data Security &amp; Retention</span>
+                </div>
+                <ul class="pg-privacy-list">
+                    <li><strong>Password Encryption:</strong> All passwords are securely hashed using BCrypt and are never stored in plain text.</li>
+                    <li><strong>Session &amp; CSRF Protection:</strong> Protected through server-side session authentication and anti-forgery token validation on form submissions.</li>
+                    <li><strong>Record Integrity:</strong> Removed pet profiles and deactivated accounts use soft-deletion flags so historical appointment and payment records remain auditable.</li>
+                </ul>
+            </div>
+
+            <!-- Section 5 -->
+            <div class="pg-section-box">
+                <div class="pg-section-heading">
+                    <span class="pg-num-badge">5</span>
+                    <span>Your Rights &amp; Cookies (PDPA Compliance)</span>
+                </div>
+                <ul class="pg-privacy-list">
+                    <li><strong>Access &amp; Correction:</strong> In line with Malaysia&rsquo;s Personal Data Protection Act 2010 (PDPA), you may view and update your personal details and pet vaccination records at any time.</li>
+                    <li><strong>Appointment Control:</strong> You may reschedule or cancel pending appointments prior to your scheduled slot.</li>
+                    <li><strong>Essential Cookies Only:</strong> PickAGroom uses essential session cookies solely to maintain login state and form security—no third-party advertising trackers are used.</li>
+                </ul>
+            </div>
+
+            <!-- Section 6 -->
+            <div class="pg-section-box mb-0">
+                <div class="pg-section-heading">
+                    <span class="pg-num-badge">6</span>
+                    <span>Contact Us</span>
+                </div>
+                <p class="small mb-0">
+                    For privacy inquiries or record updates, contact us at <strong>support@pickagroom.local</strong> or visit our salon in <strong>Petaling Jaya, Selangor, Malaysia</strong>.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
