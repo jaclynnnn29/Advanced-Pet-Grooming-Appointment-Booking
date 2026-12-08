@@ -227,8 +227,8 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label asp-for="staff_id" class="form-label fw-bold pg-heading-brown">Preferred Groomer</label>
-                            <select asp-for="staff_id" class="form-select form-select-lg">
+                            <label for="staffSelect" class="form-label fw-bold pg-heading-brown">Preferred Groomer</label>
+                            <select asp-for="staff_id" id="staffSelect" class="form-select form-select-lg">
                                 <option value="0">-- Auto-Assign Available Groomer --</option>
                                 @if (groomers != null)
                                 {
@@ -237,7 +237,7 @@
                                     !string.Equals(s.staff_name, "Staff 01", StringComparison.OrdinalIgnoreCase) &&
                                     !string.Equals(s.staff_name, "Staff 02", StringComparison.OrdinalIgnoreCase)))
                                     {
-                                        <option value="@g.staff_id">@g.staff_name</option>
+                                        <option value="@g.staff_id" data-name="@g.staff_name">@g.staff_name</option>
                                     }
                                 }
                             </select>

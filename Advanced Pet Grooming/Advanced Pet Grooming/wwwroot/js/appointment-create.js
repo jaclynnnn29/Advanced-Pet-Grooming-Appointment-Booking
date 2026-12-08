@@ -76,6 +76,7 @@ const menuFootnote = document.getElementById("menuFootnote");
 const sidebarTotalDisplay = document.getElementById("sidebarTotalDisplay");
 
 const dateInput = document.getElementById("appointmentDateInput");
+const staffSelect = document.getElementById("staffSelect");
 const slotContainer = document.getElementById("timeSlotContainer");
 const hiddenSlotInput = document.getElementById("selectedTimeSlotInput");
 const submitBtn = document.getElementById("btnSubmitBooking");
@@ -360,10 +361,44 @@ function renderPackages() {
     updateSubmitState();
 }
 
+async function refreshGroomerAvailability() {
+    const dateVal = dateInput?.value;
+    const slotVal = hiddenSlotInput?.value;
+    if (!staffSelect || !dateVal) return;
+
+    Array.from(staffSelect.options).forEach(opt => {
+        if (opt.value !== "0") {
+            opt.disabled = false;
+            opt.textContent = opt.dataset.name || opt.textContent.replace(" (Already Booked)", "");
+        }
+    });
+
+    if (!slotVal) return;
+
+    try {
+        const res = await fetch(`/Appointment/GetBookedGroomers?date=${encodeURIComponent(dateVal)}&timeSlot=${encodeURIComponent(slotVal)}`);
+        const bookedIds = await res.json();
+
+        Array.from(staffSelect.options).forEach(opt => {
+            const id = parseInt(opt.value, 10);
+            if (id > 0 && bookedIds.includes(id)) {
+                opt.disabled = true;
+                opt.textContent = `${opt.dataset.name} (Already Booked)`;
+                if (staffSelect.value === opt.value) {
+                    staffSelect.value = "0";
+                }
+            }
+        });
+    } catch (err) {
+        console.error("Failed to check groomer availability:", err);
+    }
+}
+
 async function loadTimeSlots(selectedDate) {
     if (!selectedDate) return;
     slotContainer.innerHTML = "<div class='text-muted'>Checking slot availability...</div>";
     hiddenSlotInput.value = "";
+    await refreshGroomerAvailability();
     updateSubmitState();
 
     const response = await fetch(`/Appointment/GetSlotAvailability?date=${encodeURIComponent(selectedDate)}`);
@@ -394,7 +429,7 @@ async function loadTimeSlots(selectedDate) {
         `;
 
         if (!isUnavailable) {
-            btn.addEventListener("click", () => {
+            btn.addEventListener("click", async () => {
                 if (!hasSelectedPet()) {
                     redirectToPetSelection("Please select your pet first before choosing a time slot.");
                     return;
@@ -402,6 +437,7 @@ async function loadTimeSlots(selectedDate) {
                 document.querySelectorAll(".slot-card-available").forEach(b => b.classList.remove("slot-card-selected"));
                 btn.classList.add("slot-card-selected");
                 hiddenSlotInput.value = slot.timeSlot;
+                await refreshGroomerAvailability();
                 updateSubmitState();
             });
         }
@@ -485,6 +521,11 @@ if (btnSearch) {
                     emptyOpt.textContent = "-- No pets registered for this customer --";
                     petSelect.appendChild(emptyOpt);
                 } else {
+                    const placeholderOpt = document.createElement("option");
+                    placeholderOpt.value = "";
+                    placeholderOpt.textContent = "-- Choose a Pet --";
+                    petSelect.appendChild(placeholderOpt);
+
                     c.pets.forEach(p => {
                         const opt = document.createElement("option");
                         const pSpecies = p.petType || "Dog";
@@ -494,9 +535,19 @@ if (btnSearch) {
                         opt.value = p.petId;
                         opt.setAttribute("data-species", pSpecies);
                         opt.setAttribute("data-size", pSize);
-                        opt.textContent = isCat
-                            ? `${p.petName} (Cat)`
-                            : `${p.petName} (Dog - Size ${pSize})`;
+
+                        if (p.isVaccinationExpired) {
+                            opt.disabled = true;
+                            opt.style.color = "#C3413D";
+                            opt.style.backgroundColor = "#FDECEA";
+                            opt.textContent = isCat
+                                ? `${p.petName} (Cat) — Vaccination Expired (Cannot Book)`
+                                : `${p.petName} (Dog - Size ${pSize}) — Vaccination Expired (Cannot Book)`;
+                        } else {
+                            opt.textContent = isCat
+                                ? `${p.petName} (Cat)`
+                                : `${p.petName} (Dog - Size ${pSize})`;
+                        }
                         petSelect.appendChild(opt);
                     });
                 }

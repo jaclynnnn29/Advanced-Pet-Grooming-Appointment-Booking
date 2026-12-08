@@ -138,6 +138,33 @@ namespace Advanced_Pet_Grooming.Controllers
         }
 
         // ==========================================
+        // LIVE GROOMER AVAILABILITY (1 booking per groomer per date + time_slot)
+        // ==========================================
+        [HttpGet]
+        public IActionResult GetBookedGroomers(DateTime date, string timeSlot, int? excludeAppointmentId = null)
+        {
+            if (string.IsNullOrWhiteSpace(timeSlot))
+                return Json(new List<int>());
+
+            var query = _context.Appointments
+                .Where(a => a.appointment_date.Date == date.Date &&
+                            a.time_slot == timeSlot &&
+                            a.appointment_status != "Cancelled");
+
+            if (excludeAppointmentId.HasValue)
+            {
+                query = query.Where(a => a.appointment_id != excludeAppointmentId.Value);
+            }
+
+            var bookedStaffIds = query
+                .Select(a => a.staff_id)
+                .Distinct()
+                .ToList();
+
+            return Json(bookedStaffIds);
+        }
+
+        // ==========================================
         // DFD 3.1: STAFF SEARCH CUSTOMER & PETS (Walk-in)
         // ==========================================
         [HttpGet]
@@ -266,28 +293,44 @@ namespace Advanced_Pet_Grooming.Controllers
                 return View(model);
             }
 
+            // Prevent assigning the same groomer twice in the same date & time slot
+            var bookedGroomerIds = _context.Appointments
+                .Where(a => a.appointment_date.Date == model.appointment_date.Date &&
+                            a.time_slot == model.time_slot &&
+                            a.appointment_status != "Cancelled")
+                .Select(a => a.staff_id)
+                .ToHashSet();
+
             if (model.staff_id == 0)
             {
-                var slotCountsByGroomer = _context.Appointments
-                    .Where(a => a.appointment_date.Date == model.appointment_date.Date &&
-                                a.time_slot == model.time_slot &&
-                                a.appointment_status != "Cancelled")
-                    .GroupBy(a => a.staff_id)
-                    .Select(g => new { StaffId = g.Key, Count = g.Count() })
-                    .ToDictionary(x => x.StaffId, x => x.Count);
+                var availableGroomer = activeGroomers
+                    .FirstOrDefault(g => !bookedGroomerIds.Contains(g.staff_id));
 
-                var selectedGroomer = activeGroomers
-                    .OrderBy(g => slotCountsByGroomer.TryGetValue(g.staff_id, out int count) ? count : 0)
-                    .ThenBy(g => g.staff_id)
-                    .First();
+                if (availableGroomer == null)
+                {
+                    ViewBag.Error = $"All groomers are already booked for {model.time_slot} on {model.appointment_date:dd/MM/yyyy}. Please choose another slot.";
+                    ReloadCreateViewBags(role, userId.Value);
+                    return View(model);
+                }
 
-                model.staff_id = selectedGroomer.staff_id;
+                model.staff_id = availableGroomer.staff_id;
             }
-            else if (!activeGroomers.Any(g => g.staff_id == model.staff_id))
+            else
             {
-                ViewBag.Error = "Selected groomer is not available. Please choose another groomer or auto-assign.";
-                ReloadCreateViewBags(role, userId.Value);
-                return View(model);
+                if (!activeGroomers.Any(g => g.staff_id == model.staff_id))
+                {
+                    ViewBag.Error = "Selected groomer is not available. Please choose another groomer or auto-assign.";
+                    ReloadCreateViewBags(role, userId.Value);
+                    return View(model);
+                }
+
+                if (bookedGroomerIds.Contains(model.staff_id))
+                {
+                    var chosenGroomer = activeGroomers.First(g => g.staff_id == model.staff_id);
+                    ViewBag.Error = $"{chosenGroomer.staff_name} is already assigned to another booking on {model.appointment_date:dd/MM/yyyy} ({model.time_slot}). Please choose another groomer or time slot.";
+                    ReloadCreateViewBags(role, userId.Value);
+                    return View(model);
+                }
             }
 
             _context.Appointments.Add(model);
@@ -352,6 +395,23 @@ namespace Advanced_Pet_Grooming.Controllers
                 if (slotCount >= MaxBookingsPerSlot)
                 {
                     TempData["Error"] = $"Cannot reschedule to {time_slot} on {appointment_date:yyyy-MM-dd} — slot is full (5/5).";
+                    return RedirectToAction("Edit", new { id });
+                }
+
+                int targetStaffId = (role != "Customer" && staff_id.HasValue && staff_id.Value > 0)
+                    ? staff_id.Value
+                    : appointment.staff_id;
+
+                bool groomerBusy = _context.Appointments.Any(a =>
+                    a.appointment_id != id &&
+                    a.staff_id == targetStaffId &&
+                    a.appointment_date.Date == appointment_date.Date &&
+                    a.time_slot == time_slot &&
+                    a.appointment_status != "Cancelled");
+
+                if (groomerBusy)
+                {
+                    TempData["Error"] = $"Cannot reschedule to {time_slot} on {appointment_date:dd/MM/yyyy} — the assigned groomer is already booked for that slot.";
                     return RedirectToAction("Edit", new { id });
                 }
             }
