@@ -362,8 +362,8 @@
         foreach (var announcement in Model)
         {
             <div class="pg-post-card">
-                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
-                    <div>
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div class="flex-grow-1" style="min-width: 0;">
                         <h2 class="pg-post-title">
                             @announcement.Title
                             @if (ViewBag.IsAdmin == true)
@@ -386,7 +386,7 @@
 
                     @if (ViewBag.IsAdmin == true)
                     {
-                        <div class="d-flex gap-2">
+                        <div class="d-flex gap-2 flex-shrink-0">
                             <a asp-controller="Announcements"
                                asp-action="Edit"
                                asp-route-id="@announcement.AnnouncementId"

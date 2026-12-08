@@ -54,6 +54,12 @@ namespace Advanced_Pet_Grooming.Controllers
             return false;
         }
 
+        private static bool IsPetVaccinationExpired(Pet pet)
+        {
+            return !pet.is_vaccinated ||
+                   (pet.vaccination_expiry_date.HasValue && pet.vaccination_expiry_date.Value.Date < DateTime.Today);
+        }
+
         // ==========================================
         // DFD 3.3: VIEW APPOINTMENTS (Customer & Staff/Admin)
         // ==========================================
@@ -152,13 +158,15 @@ namespace Advanced_Pet_Grooming.Controllers
                     name = c.name,
                     phone = c.phone_no,
                     pets = _context.Pets
-                        .Where(p => p.customer_id == c.customer_id)
+                        .Where(p => p.customer_id == c.customer_id && !p.is_deleted)
                         .Select(p => new
                         {
                             petId = p.pet_id,
                             petName = p.pet_name,
                             petType = p.pet_type,
-                            sizeCategory = p.size_category
+                            sizeCategory = p.size_category,
+                            isVaccinationExpired = !p.is_vaccinated ||
+                                                   (p.vaccination_expiry_date.HasValue && p.vaccination_expiry_date.Value.Date < DateTime.Today)
                         })
                         .ToList()
                 })
@@ -211,6 +219,22 @@ namespace Advanced_Pet_Grooming.Controllers
                 string.IsNullOrWhiteSpace(model.service_package))
             {
                 ViewBag.Error = "Please select a pet, grooming package, date, and available time slot.";
+                ReloadCreateViewBags(role, userId.Value);
+                return View(model);
+            }
+
+            // Block booking if the pet's vaccination is expired
+            var selectedPet = _context.Pets.FirstOrDefault(p => p.pet_id == model.pet_id && !p.is_deleted);
+            if (selectedPet == null)
+            {
+                ViewBag.Error = "Selected pet was not found.";
+                ReloadCreateViewBags(role, userId.Value);
+                return View(model);
+            }
+
+            if (IsPetVaccinationExpired(selectedPet))
+            {
+                ViewBag.Error = $"Unable to book: {selectedPet.pet_name}'s vaccination has expired. Please update their vaccination record first.";
                 ReloadCreateViewBags(role, userId.Value);
                 return View(model);
             }
@@ -399,7 +423,9 @@ namespace Advanced_Pet_Grooming.Controllers
 
             if (role == "Customer")
             {
-                ViewBag.Pets = _context.Pets.Where(p => p.customer_id == userId).ToList();
+                ViewBag.Pets = _context.Pets
+                    .Where(p => p.customer_id == userId && !p.is_deleted)
+                    .ToList();
             }
         }
     }

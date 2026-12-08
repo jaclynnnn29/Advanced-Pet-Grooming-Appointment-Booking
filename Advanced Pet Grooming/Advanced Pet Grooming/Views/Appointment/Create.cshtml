@@ -96,6 +96,10 @@
                     }
                     else
                     {
+                        bool hasExpiredPet = pets != null && pets.Any(p =>
+                        !p.is_vaccinated ||
+                        (p.vaccination_expiry_date.HasValue && p.vaccination_expiry_date.Value.Date < DateTime.Today));
+
                         <div class="mb-3">
                             <label for="petSelect" class="form-label fw-bold pg-heading-brown">Select Your Pet *</label>
                             <select asp-for="pet_id" id="petSelect" class="form-select form-select-lg" required>
@@ -107,13 +111,39 @@
                                         var petSpecies = string.IsNullOrWhiteSpace(pet.pet_type) ? "Dog" : pet.pet_type.Trim();
                                         var petSize = string.IsNullOrWhiteSpace(pet.size_category) ? "M" : pet.size_category.Trim().ToUpper();
                                         bool isCatPet = petSpecies.Equals("Cat", StringComparison.OrdinalIgnoreCase);
+                                        bool isExpired = !pet.is_vaccinated ||
+                                        (pet.vaccination_expiry_date.HasValue && pet.vaccination_expiry_date.Value.Date < DateTime.Today);
 
-                                        <option value="@pet.pet_id" data-species="@petSpecies" data-size="@petSize">
-                                            @(isCatPet ? $"{pet.pet_name} (Cat)" : $"{pet.pet_name} (Dog - Size {petSize})")
-                                        </option>
+                                        if (isExpired)
+                                        {
+                                            <option value="@pet.pet_id"
+                                                    data-species="@petSpecies"
+                                                    data-size="@petSize"
+                                                    disabled
+                                                    style="color: #C3413D; background-color: #FDECEA;">
+                                                @(isCatPet ? $"{pet.pet_name} (Cat)" : $"{pet.pet_name} (Dog - Size {petSize})") — @(!pet.is_vaccinated ? "Not Vaccinated" : "Vaccination Expired") (Cannot Book)
+                                            </option>
+                                        }
+                                        else
+                                        {
+                                            <option value="@pet.pet_id" data-species="@petSpecies" data-size="@petSize">
+                                                @(isCatPet ? $"{pet.pet_name} (Cat)" : $"{pet.pet_name} (Dog - Size {petSize})")
+                                            </option>
+                                        }
                                     }
                                 }
                             </select>
+
+                            @if (hasExpiredPet)
+                            {
+                                <div class="mt-2 p-2 px-3 rounded-3 small fw-semibold d-flex align-items-center justify-content-between flex-wrap gap-2"
+                                     style="background-color: #FDECEA; color: #C3413D; border: 1px solid #F5C2C0;">
+                                    <span>Pets that are unvaccinated or have an expired vaccination cannot be booked until their record is updated.</span>
+                                    <a asp-controller="Pet" asp-action="Index" class="fw-bold text-decoration-underline" style="color: #C3413D;">
+                                        Update Pet Record
+                                    </a>
+                                </div>
+                            }
                         </div>
                     }
 
@@ -203,9 +233,9 @@
                                 @if (groomers != null)
                                 {
                                     foreach (var g in groomers.Where(s =>
-                                        !string.Equals(s.role, "Staff", StringComparison.OrdinalIgnoreCase) &&
-                                        !string.Equals(s.staff_name, "Staff 01", StringComparison.OrdinalIgnoreCase) &&
-                                        !string.Equals(s.staff_name, "Staff 02", StringComparison.OrdinalIgnoreCase)))
+                                    !string.Equals(s.role, "Staff", StringComparison.OrdinalIgnoreCase) &&
+                                    !string.Equals(s.staff_name, "Staff 01", StringComparison.OrdinalIgnoreCase) &&
+                                    !string.Equals(s.staff_name, "Staff 02", StringComparison.OrdinalIgnoreCase)))
                                     {
                                         <option value="@g.staff_id">@g.staff_name</option>
                                     }
