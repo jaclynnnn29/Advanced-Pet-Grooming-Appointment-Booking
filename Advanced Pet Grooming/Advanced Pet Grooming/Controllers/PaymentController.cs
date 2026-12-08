@@ -53,7 +53,6 @@ namespace Advanced_Pet_Grooming.Controllers
                 ? parts[1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 : Array.Empty<string>();
 
-            // Standard add-on prices (adjust these numbers if your shop charges different add-on rates)
             var addOnPrices = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
             {
                 { "Detick", 45m },
@@ -123,6 +122,7 @@ namespace Advanced_Pet_Grooming.Controllers
             string paymentMethod,
             decimal? cashReceived,
             decimal? discountAmount,
+            string? transactionReference,
             string? remarks)
         {
             int? userId = HttpContext.Session.GetInt32("UserId");
@@ -144,6 +144,21 @@ namespace Advanced_Pet_Grooming.Controllers
             {
                 TempData["Error"] = "Cash tendered cannot be less than the total payable amount.";
                 return RedirectToAction("Create", new { appointmentId });
+            }
+
+            if (paymentMethod != "Cash" && string.IsNullOrWhiteSpace(transactionReference))
+            {
+                TempData["Error"] = "Please enter the card terminal invoice / reference number.";
+                return RedirectToAction("Create", new { appointmentId });
+            }
+
+            // Prevent duplicate payment records for the same appointment
+            bool alreadyPaid = await _context.Payments
+                .AnyAsync(p => p.appointment_id == appointmentId && p.payment_status == "Paid");
+            if (alreadyPaid)
+            {
+                TempData["Error"] = $"Appointment #{appointmentId} already has a recorded payment.";
+                return RedirectToAction("Index", "Appointment");
             }
 
             // Resolve a valid staff_id for Payment.staff_id (required FK)
@@ -174,13 +189,17 @@ namespace Advanced_Pet_Grooming.Controllers
                 invoiceParts.Add($"Remarks: {remarks.Trim()}");
             }
 
+            string finalTransactionId = !string.IsNullOrWhiteSpace(transactionReference)
+                ? transactionReference.Trim()
+                : $"POS-{DateTime.Now:yyyyMMddHHmmss}-{appointment.appointment_id}";
+
             var payment = new Payment
             {
                 appointment_id = appointment.appointment_id,
                 staff_id = staffId,
                 invoice_details = string.Join(" | ", invoiceParts),
                 total_amount = totalAmount,
-                transaction_id = $"POS-{DateTime.Now:yyyyMMddHHmmss}-{appointment.appointment_id}",
+                transaction_id = finalTransactionId,
                 payment_status = "Paid",
                 paid_at = DateTime.Now
             };
@@ -196,6 +215,47 @@ namespace Advanced_Pet_Grooming.Controllers
                 + (paymentMethod == "Cash" ? $" (Change Due: RM {changeDue:F2})" : "");
 
             return RedirectToAction("Index", "Appointment");
+        }
+
+        // ==========================================
+        // ONE-TIME HELPER: BACKFILL MISSING PAYMENTS FOR COMPLETED APPOINTMENTS
+        // Visit /Payment/SyncCompletedAppointments while logged in as Admin
+        // ==========================================
+        [HttpGet]
+        public async Task<IActionResult> SyncCompletedAppointments()
+        {
+            if (HttpContext.Session.GetString("UserRole") != "Admin")
+                return RedirectToAction("Login", "Account");
+
+            var paidAppointmentIds = await _context.Payments
+                .Select(p => p.appointment_id)
+                .ToListAsync();
+
+            var unloggedCompleted = await _context.Appointments
+                .Where(a => a.appointment_status == "Completed" && !paidAppointmentIds.Contains(a.appointment_id))
+                .ToListAsync();
+
+            int fallbackStaffId = await _context.Staffs
+                .Select(s => s.staff_id)
+                .FirstOrDefaultAsync();
+
+            foreach (var appt in unloggedCompleted)
+            {
+                decimal amount = ExtractPackagePrice(appt.service_package);
+                _context.Payments.Add(new Payment
+                {
+                    appointment_id = appt.appointment_id,
+                    staff_id = appt.staff_id > 0 ? appt.staff_id : fallbackStaffId,
+                    invoice_details = "Method: Cash (Synced)",
+                    total_amount = amount,
+                    transaction_id = $"SYNC-{appt.appointment_date:yyyyMMdd}-{appt.appointment_id}",
+                    payment_status = "Paid",
+                    paid_at = appt.appointment_date
+                });
+            }
+
+            await _context.SaveChangesAsync();
+            return RedirectToAction("Dashboard", "AdminStaff");
         }
     }
 }

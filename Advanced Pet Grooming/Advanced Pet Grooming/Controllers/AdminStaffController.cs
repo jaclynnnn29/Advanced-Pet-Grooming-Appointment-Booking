@@ -52,12 +52,17 @@ namespace Advanced_Pet_Grooming.Controllers
             int activeAnnouncements = await _context.Announcements
                 .CountAsync(a => a.Status == "Active" && a.StartDate <= today && a.EndDate >= today);
 
-            decimal totalRevenue = await _context.Payments
-                .Where(p => p.payment_status == "Paid")
+            var validPaidStatuses = new[] { "paid", "completed", "success" };
+
+            var paidPaymentsQuery = _context.Payments
+                .Where(p => p.payment_status != null &&
+                            validPaidStatuses.Contains(p.payment_status.Trim().ToLower()));
+
+            decimal totalRevenue = await paidPaymentsQuery
                 .SumAsync(p => (decimal?)p.total_amount) ?? 0m;
 
-            int paidPaymentsCount = await _context.Payments
-                .CountAsync(p => p.payment_status == "Paid");
+            int paidPaymentsCount = await paidPaymentsQuery
+                .CountAsync();
 
             var recentAppointments = await _context.Appointments
                 .Include(a => a.Customer)
@@ -209,7 +214,7 @@ namespace Advanced_Pet_Grooming.Controllers
         // 4.3 UPDATE: Edit Staff / Groomer Profile (POST)
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, Staff updatedStaff, string? newPassword)
+        public async Task<IActionResult> Edit(int id, Staff updatedStaff, string? newPassword, IFormFile? profilePhoto)
         {
             if (!IsAdmin()) return RedirectToAction("Login", "Account");
 
@@ -233,6 +238,33 @@ namespace Advanced_Pet_Grooming.Controllers
             var existingStaff = await _context.Staffs.FindAsync(id);
             if (existingStaff == null) return NotFound();
 
+            // Save uploaded profile photo if provided
+            if (profilePhoto != null && profilePhoto.Length > 0)
+            {
+                var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
+                var ext = Path.GetExtension(profilePhoto.FileName).ToLowerInvariant();
+
+                if (!allowedExtensions.Contains(ext))
+                {
+                    ModelState.AddModelError("", "Invalid image format. Please upload a JPG, PNG, WEBP, or GIF file.");
+                    updatedStaff.profile_photo = existingStaff.profile_photo;
+                    return View(updatedStaff);
+                }
+
+                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "profiles");
+                Directory.CreateDirectory(uploadsFolder);
+
+                var uniqueFileName = $"{Guid.NewGuid()}{ext}";
+                var filePath = Path.Combine(uploadsFolder, uniqueFileName);
+
+                using (var stream = new FileStream(filePath, FileMode.Create))
+                {
+                    await profilePhoto.CopyToAsync(stream);
+                }
+
+                existingStaff.profile_photo = $"/uploads/profiles/{uniqueFileName}";
+            }
+
             existingStaff.staff_name = updatedStaff.staff_name;
             existingStaff.role = updatedStaff.role;
             existingStaff.email = updatedStaff.email;
@@ -246,6 +278,16 @@ namespace Advanced_Pet_Grooming.Controllers
             }
 
             await _context.SaveChangesAsync();
+
+            // Refresh session avatar & name if Admin edited their own account
+            if (HttpContext.Session.GetInt32("UserId") == existingStaff.staff_id)
+            {
+                HttpContext.Session.SetString("UserName", existingStaff.staff_name);
+                HttpContext.Session.SetString("UserPhoto", string.IsNullOrEmpty(existingStaff.profile_photo)
+                    ? "/images/default-avatar.png"
+                    : existingStaff.profile_photo);
+            }
+
             TempData["SuccessMessage"] = $"Updated profile for {existingStaff.staff_name}.";
             return RedirectToAction(nameof(Index));
         }
