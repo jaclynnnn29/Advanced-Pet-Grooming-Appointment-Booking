@@ -6,78 +6,363 @@
         : Model.profile_photo;
 }
 
-<div class="container mt-4" style="max-width: 650px;">
-    <h2>Edit Staff / Groomer Profile</h2>
-    <hr />
+<style>
+    body {
+        background-color: #FAF8F3 !important;
+    }
 
-    <form asp-action="Edit" method="post" enctype="multipart/form-data">
-        @Html.AntiForgeryToken()
-        <input type="hidden" asp-for="staff_id" />
-        <input type="hidden" asp-for="profile_photo" />
-        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+    .pg-profile-wrapper {
+        position: relative;
+        min-height: calc(100vh - 140px);
+        padding: 3rem 1rem 4.5rem;
+        overflow-x: hidden;
+    }
 
-        <!-- Profile Picture Upload & Preview -->
-        <div class="text-center mb-3">
-            <img id="staffPhotoPreview"
-                 src="@currentPhoto"
-                 alt="@Model.staff_name"
-                 class="rounded-circle border border-2 mb-2"
-                 style="width: 100px; height: 100px; object-fit: cover; border-color: #1B9AAA !important;" />
+    .pg-profile-stage {
+        position: relative;
+        max-width: 580px;
+        margin: 0 auto;
+        z-index: 2;
+    }
 
-            <div class="text-start mt-2">
-                <label for="profilePhoto" class="form-label fw-bold">Profile Picture (Optional)</label>
-                <input type="file"
-                       id="profilePhoto"
-                       name="profilePhoto"
-                       accept=".jpg,.jpeg,.png,.webp,.gif"
-                       class="form-control"
-                       onchange="previewStaffPhoto(this)" />
-                <small class="text-muted">Supported formats: JPG, PNG, WEBP, GIF.</small>
-            </div>
+    .pg-profile-title {
+        color: #4A2E1B;
+        font-weight: 800;
+        font-size: 2.1rem;
+        text-align: center;
+        margin-bottom: 4.2rem;
+        position: relative;
+        z-index: 2;
+    }
+
+    .pg-profile-card {
+        position: relative;
+        background: #FFFFFF;
+        border-radius: 26px;
+        box-shadow: 0 10px 30px rgba(74, 46, 27, 0.12);
+        padding: 4.2rem 2.5rem 2.4rem;
+        z-index: 2;
+    }
+
+    /* Overlapping Top Circular Avatar + Camera Button */
+    .pg-avatar-overlap {
+        position: absolute;
+        top: -54px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        z-index: 4;
+    }
+
+    .pg-avatar-circle {
+        position: relative;
+        width: 108px;
+        height: 108px;
+        border-radius: 50%;
+        border: 3px solid #1B9AAA;
+        background-color: #F6EFE6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 6px 16px rgba(27, 154, 170, 0.18);
+    }
+
+        .pg-avatar-circle img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+
+    .pg-avatar-camera-btn {
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background-color: #1B9AAA;
+        color: #FFFFFF;
+        border: 2px solid #FFFFFF;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+        transition: background-color 0.2s ease;
+    }
+
+        .pg-avatar-camera-btn:hover {
+            background-color: #157D8A;
+        }
+
+    /* Role Badge Pill */
+    .pg-role-badge-wrap {
+        text-align: center;
+        margin-bottom: 1.4rem;
+    }
+
+    .pg-role-badge {
+        display: inline-block;
+        background-color: #1B9AAA;
+        color: #FFFFFF;
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 0.25rem 0.9rem;
+        border-radius: 8px;
+        letter-spacing: 0.02em;
+    }
+
+    /* Form Labels & Cream Inputs */
+    .pg-form-label {
+        color: #4A2E1B;
+        font-weight: 700;
+        font-size: 0.9rem;
+        margin-bottom: 0.4rem;
+        display: block;
+    }
+
+    .pg-required {
+        color: #D9534F;
+    }
+
+    .pg-input {
+        background-color: #F6EFE6;
+        border: 1.5px solid transparent;
+        border-radius: 12px;
+        padding: 0.68rem 1rem;
+        color: #4A2E1B;
+        font-size: 0.94rem;
+        font-weight: 600;
+        width: 100%;
+        transition: all 0.2s ease;
+    }
+
+        .pg-input:focus {
+            outline: none;
+            background-color: #FFFFFF;
+            border-color: #1B9AAA;
+            box-shadow: 0 0 0 0.18rem rgba(27, 154, 170, 0.16);
+        }
+
+    /* Side-by-side Action Buttons */
+    .pg-btn-row {
+        display: flex;
+        gap: 0.85rem;
+        margin-top: 1.6rem;
+    }
+
+    .btn-pill-teal {
+        flex: 1;
+        background-color: #1B9AAA;
+        color: #FFFFFF;
+        border: none;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        height: 46px;
+        cursor: pointer;
+        box-shadow: 0 6px 16px rgba(27, 154, 170, 0.24);
+        transition: background-color 0.2s ease;
+    }
+
+        .btn-pill-teal:hover {
+            background-color: #157D8A;
+            color: #FFFFFF;
+        }
+
+    .btn-pill-outline {
+        flex: 1;
+        background-color: #FFFFFF;
+        color: #4A2E1B;
+        border: 1.5px solid #4A2E1B;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        height: 46px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+
+        .btn-pill-outline:hover {
+            background-color: #4A2E1B;
+            color: #FFFFFF;
+        }
+
+    /* Paw Prints & Flanking Mascots */
+    .paw-img {
+        position: absolute;
+        pointer-events: none;
+        user-select: none;
+        z-index: 3;
+    }
+
+    .deco-dog-left {
+        position: absolute;
+        bottom: -8px;
+        left: -175px;
+        width: 190px;
+        pointer-events: none;
+        user-select: none;
+        z-index: 3;
+    }
+
+    .deco-cat-right {
+        position: absolute;
+        bottom: -6px;
+        right: -175px;
+        width: 185px;
+        pointer-events: none;
+        user-select: none;
+        z-index: 3;
+    }
+
+    @@media (max-width: 767.98px) {
+        .pg-profile-card {
+            padding: 4rem 1.35rem 2rem;
+        }
+    }
+</style>
+
+<div class="pg-profile-wrapper">
+    <div class="pg-profile-stage">
+
+        <!-- Left-Side Arc of Paw Prints -->
+        <img src="~/images/Brown_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 4px; left: -65px; transform: rotate(-20deg);" />
+        <img src="~/images/Cream_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: -14px; left: 42px; transform: rotate(-12deg);" />
+        <img src="~/images/Yellow_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 28px; top: 64px; left: 2px; transform: rotate(-24deg);" />
+        <img src="~/images/Blue_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 42px; left: 108px; transform: rotate(-15deg);" />
+
+        <!-- Right-Side Arc of Paw Prints -->
+        <img src="~/images/Blue_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 42px; right: 108px; transform: rotate(15deg);" />
+        <img src="~/images/Cream_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: -14px; right: 42px; transform: rotate(12deg);" />
+        <img src="~/images/Yellow_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 28px; top: 64px; right: 2px; transform: rotate(24deg);" />
+        <img src="~/images/Brown_Paw.png" alt="" class="paw-img d-none d-sm-block"
+             style="width: 30px; top: 4px; right: -65px; transform: rotate(20deg);" />
+
+        <h1 class="pg-profile-title">Edit Staff / Groomer Profile</h1>
+
+        <!-- Flanking Dog Mascot -->
+        <img src="~/images/Logo_Dog.png" alt="" class="deco-dog-left d-none d-lg-block" />
+
+        <div class="pg-profile-card">
+            <form asp-action="Edit" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="staff_id" />
+                <input type="hidden" asp-for="profile_photo" />
+
+                <!-- Overlapping Circular Avatar + Camera Icon Upload -->
+                <div class="pg-avatar-overlap">
+                    <label for="profilePhoto" class="pg-avatar-circle" title="Click to change profile picture (JPG, PNG, WEBP, GIF)">
+                        <img id="staffPhotoPreview"
+                             src="@currentPhoto"
+                             alt="@Model.staff_name" />
+
+                        <span class="pg-avatar-camera-btn">
+                            <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M10.5 8.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0" />
+                                <path d="M2 4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-1.172a2 2 0 0 1-1.414-.586l-.828-.828A2 2 0 0 0 9.172 2H6.828a2 2 0 0 0-1.414.586l-.828.828A2 2 0 0 1 3.172 4zm.5 2a.5.5 0 1 1 0-1 .5.5 0 0 1 0 1m9 2.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0" />
+                            </svg>
+                        </span>
+                    </label>
+
+                    <input type="file"
+                           id="profilePhoto"
+                           name="profilePhoto"
+                           accept=".jpg,.jpeg,.png,.webp,.gif"
+                           class="d-none"
+                           onchange="previewStaffPhoto(this)" />
+                </div>
+
+                <!-- Role Pill Badge -->
+                <div class="pg-role-badge-wrap">
+                    <span id="roleBadgePreview" class="pg-role-badge">@Model.role</span>
+                </div>
+
+                <div asp-validation-summary="All" class="text-danger small mb-3"></div>
+
+                <!-- Full Name -->
+                <div class="mb-3">
+                    <label asp-for="staff_name" class="pg-form-label">
+                        Full Name <span class="pg-required">*</span>
+                    </label>
+                    <input asp-for="staff_name" class="pg-input" required />
+                </div>
+
+                <!-- Role -->
+                <div class="mb-3">
+                    <label asp-for="role" class="pg-form-label">
+                        Role <span class="pg-required">*</span>
+                    </label>
+                    <select asp-for="role"
+                            class="pg-input"
+                            onchange="document.getElementById('roleBadgePreview').textContent = this.value"
+                            required>
+                        <option value="Groomer">Groomer</option>
+                        <option value="Staff">Staff</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                </div>
+
+                <!-- Email Address -->
+                <div class="mb-3">
+                    <label asp-for="email" class="pg-form-label">
+                        Email Address <span class="pg-required">*</span>
+                    </label>
+                    <input asp-for="email" type="email" class="pg-input" required />
+                </div>
+
+                <!-- Phone Number -->
+                <div class="mb-3">
+                    <label asp-for="phone_no" class="pg-form-label">
+                        Phone Number <span class="pg-required">*</span>
+                    </label>
+                    <input asp-for="phone_no" class="pg-input" required />
+                </div>
+
+                <!-- Account Status -->
+                <div class="mb-3">
+                    <label asp-for="account_status" class="pg-form-label">
+                        Account Status <span class="pg-required">*</span>
+                    </label>
+                    <select asp-for="account_status" class="pg-input">
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                    </select>
+                </div>
+
+                <!-- Reset Password -->
+                <div class="mb-3">
+                    <label for="newPassword" class="pg-form-label">
+                        Reset Password <span class="text-muted fw-normal">(leave blank to keep current)</span>
+                    </label>
+                    <input type="password" name="newPassword" id="newPassword" class="pg-input" minlength="6" />
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="pg-btn-row">
+                    <button type="submit" class="btn-pill-teal">Save Changes</button>
+                    <a asp-action="Index" class="btn-pill-outline">Cancel</a>
+                </div>
+            </form>
         </div>
 
-        <div class="mb-3">
-            <label asp-for="staff_name" class="form-label fw-bold">Full Name</label>
-            <input asp-for="staff_name" class="form-control" required />
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="role" class="form-label fw-bold">Role</label>
-            <select asp-for="role" class="form-select" required>
-                <option value="Groomer">Groomer</option>
-                <option value="Staff">Staff</option>
-                <option value="Admin">Admin</option>
-            </select>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="email" class="form-label fw-bold">Email Address</label>
-            <input asp-for="email" type="email" class="form-control" required />
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="phone_no" class="form-label fw-bold">Phone Number</label>
-            <input asp-for="phone_no" class="form-control" required />
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="account_status" class="form-label fw-bold">Account Status</label>
-            <select asp-for="account_status" class="form-select">
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
-            </select>
-        </div>
-
-        <div class="mb-3">
-            <label for="newPassword" class="form-label fw-bold">Reset Password (leave blank to keep current)</label>
-            <input type="password" name="newPassword" id="newPassword" class="form-control" minlength="6" />
-        </div>
-
-        <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-success">Update Profile</button>
-            <a asp-action="Index" class="btn btn-secondary">Cancel</a>
-        </div>
-    </form>
+        <!-- Flanking Cat Mascot -->
+        <img src="~/images/Logo_Cat.png" alt="" class="deco-cat-right d-none d-lg-block" />
+    </div>
 </div>
 
 @section Scripts {

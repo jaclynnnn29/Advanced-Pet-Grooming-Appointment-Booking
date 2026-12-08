@@ -602,16 +602,20 @@
                                             </svg>
                                         </a>
 
-                                        <!-- Toggle Active / Inactive Status Icon -->
-                                        <form asp-action="ToggleStatus"
+                                        <!-- Toggle Active / Inactive Status Icon (Triggers Verification Popup Modal) -->
+                                        <form id="toggleForm-@item.staff_id"
+                                              asp-action="ToggleStatus"
                                               asp-route-id="@item.staff_id"
                                               method="post"
                                               class="m-0 d-inline">
                                             @Html.AntiForgeryToken()
-                                            <button type="submit"
+                                            <button type="button"
                                                     class="pg-action-btn"
                                                     title="@(isActive ? "Deactivate" : "Activate")"
-                                                    onclick="return confirm('@(isActive ? "Deactivate" : "Activate") @item.staff_name?');">
+                                                    data-staff-id="@item.staff_id"
+                                                    data-staff-name="@item.staff_name"
+                                                    data-is-active="@isActive.ToString().ToLower()"
+                                                    onclick="openStatusConfirmModal(this)">
                                                 @if (isActive)
                                                 {
                                                     <svg width="17" height="17" fill="#D9534F" viewBox="0 0 16 16">
@@ -680,3 +684,166 @@
         </div>
     </div>
 </div>
+
+<!-- Advanced Verification Confirmation Popup Modal -->
+<div class="modal fade" id="statusConfirmModal" tabindex="-1" aria-labelledby="statusModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+        <div id="statusModalCard" class="modal-content border-0 shadow-lg" style="border-radius: 22px; border-top: 6px solid #D9534F !important; background-color: #FFFFFF;">
+            <div class="modal-body text-center p-4">
+                <!-- Icon Circle -->
+                <div id="statusModalIconWrap" class="mx-auto mb-3 d-flex align-items-center justify-content-center"
+                     style="width: 68px; height: 68px; border-radius: 50%; background-color: #FDECEA; color: #D9534F;">
+                    <svg width="32" height="32" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2" />
+                    </svg>
+                </div>
+
+                <h4 id="statusModalTitle" class="fw-bold mb-2" style="color: #4A2E1B;">
+                    Confirm Deactivation
+                </h4>
+
+                <p class="mb-3" style="color: #6B5748; font-size: 0.95rem;">
+                    <span id="statusModalPrompt">Are you sure you want to deactivate </span>
+                    <strong id="statusModalStaffName" style="color: #4A2E1B;"></strong>?
+                    <br />
+                    <span id="statusModalSubtext" class="small text-muted">They will no longer be able to log in or receive bookings.</span>
+                </p>
+
+                <!-- Advanced Typed-Name Verification Box (Shown only when Deactivating) -->
+                <div id="advancedVerifyBox" class="text-start p-3 mb-4" style="background-color: #FAF8F3; border: 1px solid #ECE5D5; border-radius: 14px;">
+                    <label for="confirmNameInput" class="form-label small fw-bold mb-1" style="color: #4A2E1B;">
+                        To confirm, type <span id="expectedNameBadge" class="px-2 py-0.5 rounded" style="background-color: #FDECEA; color: #D9534F; font-family: monospace;"></span> below:
+                    </label>
+                    <input type="text"
+                           id="confirmNameInput"
+                           class="form-control mt-1"
+                           autocomplete="off"
+                           placeholder="Type exact staff name..."
+                           style="background-color: #FFFFFF; border: 1.5px solid #E2D9C5; border-radius: 10px; color: #4A2E1B; font-weight: 600;" />
+                    <div id="confirmMatchHint" class="small mt-1 fw-semibold" style="color: #8A7968; font-size: 0.76rem;">
+                        Button unlocks once the name matches exactly.
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 justify-content-center">
+                    <button type="button"
+                            class="btn flex-fill fw-bold"
+                            data-bs-dismiss="modal"
+                            style="border-radius: 50px; height: 44px; border: 1.5px solid #4A2E1B; color: #4A2E1B; background: #FFFFFF;">
+                        Cancel
+                    </button>
+
+                    <button type="button"
+                            id="confirmStatusActionBtn"
+                            class="btn flex-fill fw-bold text-white"
+                            disabled
+                            style="border-radius: 50px; height: 44px; background-color: #D9534F; border: none; transition: opacity 0.2s ease;">
+                        Yes, Deactivate
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let pendingToggleFormId = null;
+        let expectedStaffName = '';
+        let requiresTypedConfirmation = false;
+
+        const confirmInput = document.getElementById('confirmNameInput');
+        const confirmBtn = document.getElementById('confirmStatusActionBtn');
+        const matchHint = document.getElementById('confirmMatchHint');
+
+        function updateConfirmButtonState() {
+            if (!requiresTypedConfirmation) {
+                confirmBtn.disabled = false;
+                confirmBtn.style.opacity = '1';
+                return;
+            }
+
+            const isMatch = confirmInput.value.trim() === expectedStaffName.trim();
+            confirmBtn.disabled = !isMatch;
+            confirmBtn.style.opacity = isMatch ? '1' : '0.45';
+
+            if (confirmInput.value.length === 0) {
+                confirmInput.style.borderColor = '#E2D9C5';
+                matchHint.style.color = '#8A7968';
+                matchHint.textContent = 'Button unlocks once the name matches exactly.';
+            } else if (isMatch) {
+                confirmInput.style.borderColor = '#1E7E50';
+                matchHint.style.color = '#1E7E50';
+                matchHint.textContent = 'Name verified. Ready to deactivate.';
+            } else {
+                confirmInput.style.borderColor = '#D9534F';
+                matchHint.style.color = '#D9534F';
+                matchHint.textContent = 'Name does not match yet.';
+            }
+        }
+
+        confirmInput.addEventListener('input', updateConfirmButtonState);
+
+        function openStatusConfirmModal(btn) {
+            const staffId = btn.getAttribute('data-staff-id');
+            const staffName = btn.getAttribute('data-staff-name') || '';
+            const isActive = btn.getAttribute('data-is-active') === 'true';
+
+            pendingToggleFormId = 'toggleForm-' + staffId;
+            expectedStaffName = staffName;
+            requiresTypedConfirmation = isActive;
+
+            const card = document.getElementById('statusModalCard');
+            const iconWrap = document.getElementById('statusModalIconWrap');
+            const title = document.getElementById('statusModalTitle');
+            const prompt = document.getElementById('statusModalPrompt');
+            const nameEl = document.getElementById('statusModalStaffName');
+            const subtext = document.getElementById('statusModalSubtext');
+            const verifyBox = document.getElementById('advancedVerifyBox');
+            const expectedBadge = document.getElementById('expectedNameBadge');
+
+            nameEl.textContent = staffName;
+            expectedBadge.textContent = staffName;
+            confirmInput.value = '';
+
+            if (isActive) {
+                card.style.borderTopColor = '#D9534F';
+                iconWrap.style.backgroundColor = '#FDECEA';
+                iconWrap.style.color = '#D9534F';
+                title.textContent = 'Confirm Deactivation';
+                prompt.textContent = 'Are you sure you want to deactivate ';
+                subtext.textContent = 'They will no longer be able to log in or receive bookings.';
+                confirmBtn.style.backgroundColor = '#D9534F';
+                confirmBtn.textContent = 'Yes, Deactivate';
+                verifyBox.style.display = 'block';
+            } else {
+                card.style.borderTopColor = '#1B9AAA';
+                iconWrap.style.backgroundColor = '#DDF2F4';
+                iconWrap.style.color = '#1B9AAA';
+                title.textContent = 'Confirm Activation';
+                prompt.textContent = 'Are you sure you want to reactivate ';
+                subtext.textContent = 'They will regain access to log in and receive bookings.';
+                confirmBtn.style.backgroundColor = '#1B9AAA';
+                confirmBtn.textContent = 'Yes, Activate';
+                verifyBox.style.display = 'none';
+            }
+
+            updateConfirmButtonState();
+
+            const modalEl = document.getElementById('statusConfirmModal');
+            const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+            modal.show();
+
+            if (isActive) {
+                modalEl.addEventListener('shown.bs.modal', () => confirmInput.focus(), { once: true });
+            }
+        }
+
+        confirmBtn.addEventListener('click', function () {
+            if (pendingToggleFormId && !confirmBtn.disabled) {
+                document.getElementById(pendingToggleFormId).submit();
+            }
+        });
+    </script>
+}
+}
