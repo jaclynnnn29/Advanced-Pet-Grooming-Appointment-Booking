@@ -37,10 +37,10 @@
         transition: background-color 0.2s ease;
     }
 
-    .btn-pg-teal:hover {
-        background-color: var(--pg-teal-dark);
-        color: var(--pg-white);
-    }
+        .btn-pg-teal:hover {
+            background-color: var(--pg-teal-dark);
+            color: var(--pg-white);
+        }
 
     .btn-pg-reset {
         background-color: var(--pg-white);
@@ -53,10 +53,10 @@
         transition: background-color 0.2s ease;
     }
 
-    .btn-pg-reset:hover {
-        background-color: #EFE9D8;
-        color: var(--pg-brown);
-    }
+        .btn-pg-reset:hover {
+            background-color: #EFE9D8;
+            color: var(--pg-brown);
+        }
 
     .pg-alert-info {
         background-color: #E3F4F6;
@@ -83,10 +83,10 @@
         padding: 0.5rem 0.9rem;
     }
 
-    .pg-filter-input:focus {
-        border-color: var(--pg-teal);
-        box-shadow: 0 0 0 0.2rem rgba(27, 154, 170, 0.16);
-    }
+        .pg-filter-input:focus {
+            border-color: var(--pg-teal);
+            box-shadow: 0 0 0 0.2rem rgba(27, 154, 170, 0.16);
+        }
 
     .pg-table-card {
         background-color: var(--pg-white);
@@ -183,6 +183,28 @@
         white-space: nowrap;
     }
 
+    .pg-pill-invoice {
+        background-color: #FDF2DA;
+        color: #9C6B19;
+        border: 1px solid #E5C87B;
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 0.35rem 0.9rem;
+        border-radius: 50px;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: all 0.2s ease;
+    }
+
+        .pg-pill-invoice:hover {
+            background-color: var(--pg-yellow);
+            color: var(--pg-brown);
+            border-color: #D8B45A;
+        }
+
     .btn-pg-reschedule {
         background-color: var(--pg-yellow);
         color: var(--pg-brown);
@@ -195,10 +217,10 @@
         transition: background-color 0.2s ease;
     }
 
-    .btn-pg-reschedule:hover {
-        background-color: #E8B551;
-        color: var(--pg-brown);
-    }
+        .btn-pg-reschedule:hover {
+            background-color: #E8B551;
+            color: var(--pg-brown);
+        }
 
     .btn-pg-cancel-sm {
         background-color: var(--pg-white);
@@ -211,11 +233,11 @@
         transition: all 0.2s ease;
     }
 
-    .btn-pg-cancel-sm:hover {
-        background-color: #FDF2F2;
-        border-color: #C94A4A;
-        color: #A83232;
-    }
+        .btn-pg-cancel-sm:hover {
+            background-color: #FDF2F2;
+            border-color: #C94A4A;
+            color: #A83232;
+        }
 </style>
 
 <div class="container py-4">
@@ -368,7 +390,13 @@
                                         }
                                         else if (item.appointment_status == "Completed")
                                         {
-                                            <span class="pg-status-pending">Paid</span>
+                                            <a asp-controller="Payment"
+                                               asp-action="Invoice"
+                                               asp-route-appointmentId="@item.appointment_id"
+                                               class="pg-pill-invoice"
+                                               title="View & Reprint E-Invoice">
+                                                Paid &bull; Reprint E-Invoice
+                                            </a>
                                         }
                                         else
                                         {
@@ -379,7 +407,13 @@
                                     {
                                         if (item.appointment_status == "Completed")
                                         {
-                                            <span class="pg-status-pending">Paid</span>
+                                            <a asp-controller="Payment"
+                                               asp-action="Invoice"
+                                               asp-route-appointmentId="@item.appointment_id"
+                                               class="pg-pill-invoice"
+                                               title="View & Download E-Invoice">
+                                                Paid &bull; E-Invoice
+                                            </a>
                                         }
                                         else if (item.appointment_status == "Cancelled")
                                         {

@@ -93,8 +93,16 @@ namespace Advanced_Pet_Grooming.Controllers
         public IActionResult Create(int appointmentId)
         {
             int? userId = HttpContext.Session.GetInt32("UserId");
+            string? role = HttpContext.Session.GetString("UserRole");
+
             if (userId == null)
                 return RedirectToAction("Login", "Account");
+
+            if (string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["Error"] = "Admins have view-only access and cannot process POS payments.";
+                return RedirectToAction("Index", "Appointment");
+            }
 
             var appointment = _context.Appointments
                 .Include(a => a.Customer)
@@ -133,8 +141,16 @@ namespace Advanced_Pet_Grooming.Controllers
             string? remarks)
         {
             int? userId = HttpContext.Session.GetInt32("UserId");
+            string? role = HttpContext.Session.GetString("UserRole");
+
             if (userId == null)
                 return RedirectToAction("Login", "Account");
+
+            if (string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["Error"] = "Admins have view-only access and cannot process POS payments.";
+                return RedirectToAction("Index", "Appointment");
+            }
 
             var appointment = _context.Appointments
                 .Include(a => a.Customer)
@@ -221,7 +237,51 @@ namespace Advanced_Pet_Grooming.Controllers
             TempData["Success"] = $"POS Payment of RM {totalAmount:F2} via {paymentMethod} recorded for Appointment #{appointment.appointment_id}!"
                 + (paymentMethod == "Cash" ? $" (Change Due: RM {changeDue:F2})" : "");
 
-            return RedirectToAction("Index", "Appointment");
+            return RedirectToAction("Invoice", new { appointmentId = appointment.appointment_id });
+        }
+
+        // ==========================================
+        // VIEW / PRINT E-INVOICE (GET /Payment/Invoice?appointmentId=2)
+        // ==========================================
+        [HttpGet]
+        public IActionResult Invoice(int appointmentId)
+        {
+            int? userId = HttpContext.Session.GetInt32("UserId");
+            string? role = HttpContext.Session.GetString("UserRole");
+
+            if (userId == null)
+                return RedirectToAction("Login", "Account");
+
+            var appointment = _context.Appointments
+                .Include(a => a.Customer)
+                .Include(a => a.Pet)
+                .Include(a => a.Staff)
+                .FirstOrDefault(a => a.appointment_id == appointmentId);
+
+            if (appointment == null)
+                return NotFound();
+
+            // Customers can only view their own e-invoices
+            if (role == "Customer" && appointment.customer_id != userId.Value)
+                return Forbid();
+
+            var payment = _context.Payments
+                .Where(p => p.appointment_id == appointmentId && p.payment_status == "Paid")
+                .OrderByDescending(p => p.paid_at)
+                .FirstOrDefault();
+
+            if (payment == null && appointment.appointment_status != "Completed")
+            {
+                TempData["Error"] = $"Appointment #{appointmentId} has not been paid yet.";
+                return RedirectToAction("Index", "Appointment");
+            }
+
+            decimal baseSubtotal = ExtractPackagePrice(appointment.service_package);
+            ViewBag.Payment = payment;
+            ViewBag.LineItems = ParseServiceLineItems(appointment.service_package, baseSubtotal);
+            ViewBag.BaseSubtotal = baseSubtotal;
+
+            return View(appointment);
         }
 
         // ==========================================

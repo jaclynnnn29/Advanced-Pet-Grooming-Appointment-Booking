@@ -1,0 +1,259 @@
+﻿@model Advanced_Pet_Grooming.Models.Appointment
+@{
+    ViewData["Title"] = $"E-Invoice #INV-{Model.appointment_id:D4}";
+    var payment = ViewBag.Payment as Advanced_Pet_Grooming.Models.Payment;
+    var lineItems = ViewBag.LineItems as List<Advanced_Pet_Grooming.Controllers.PosLineItem>
+                    ?? new List<Advanced_Pet_Grooming.Controllers.PosLineItem>();
+
+    decimal subtotal = ViewBag.BaseSubtotal != null ? (decimal)ViewBag.BaseSubtotal : 0m;
+    decimal totalPaid = payment?.total_amount ?? subtotal;
+    decimal discount = Math.Max(0m, subtotal - totalPaid);
+
+    string invoiceNo = !string.IsNullOrWhiteSpace(payment?.transaction_id)
+        ? payment.transaction_id
+        : $"INV-{DateTime.Now:yyyy}-{Model.appointment_id:D4}";
+
+    DateTime issuedDate = payment?.paid_at ?? Model.appointment_date;
+
+    string paymentMethodLabel = "POS";
+    if (!string.IsNullOrWhiteSpace(payment?.invoice_details))
+    {
+        var methodPart = payment.invoice_details
+            .Split('|')
+            .FirstOrDefault(x => x.Trim().StartsWith("Method:", StringComparison.OrdinalIgnoreCase));
+
+        if (!string.IsNullOrWhiteSpace(methodPart))
+        {
+            paymentMethodLabel = methodPart.Replace("Method:", "", StringComparison.OrdinalIgnoreCase).Trim();
+        }
+    }
+}
+
+<style>
+    :root {
+        --pg-teal: #1B9AAA;
+        --pg-teal-dark: #15808E;
+        --pg-yellow: #F5C76B;
+        --pg-brown: #543927;
+        --pg-cream: #F7F4EB;
+        --pg-white: #FFFFFF;
+    }
+
+    body {
+        background-color: #FAF8F3 !important;
+    }
+
+    .invoice-wrapper {
+        max-width: 820px;
+        margin: 0 auto;
+    }
+
+    .invoice-card {
+        background-color: var(--pg-white);
+        border-radius: 22px;
+        border-top: 6px solid var(--pg-teal);
+        box-shadow: 0 10px 28px rgba(84, 57, 39, 0.08);
+        padding: 2.5rem;
+        color: var(--pg-brown);
+    }
+
+    .invoice-badge-paid {
+        background-color: #E3F5EA;
+        color: #1E7E34;
+        border: 1px solid #B7E4C7;
+        font-weight: 800;
+        font-size: 0.85rem;
+        padding: 0.4rem 1.1rem;
+        border-radius: 50px;
+        display: inline-block;
+        letter-spacing: 0.5px;
+    }
+
+    .invoice-info-box {
+        background-color: #FCFBF7;
+        border: 1px solid #EFE8D8;
+        border-radius: 16px;
+        padding: 1.15rem 1.35rem;
+        height: 100%;
+    }
+
+    .invoice-table thead th {
+        background-color: var(--pg-cream);
+        color: var(--pg-brown);
+        font-weight: 700;
+        border-bottom: 2px solid #E5DEC9;
+        padding: 0.85rem 1rem;
+    }
+
+    .invoice-table tbody td {
+        padding: 0.9rem 1rem;
+        border-bottom: 1px solid #F2ECE0;
+        color: var(--pg-brown);
+    }
+
+    .btn-pg-teal {
+        background-color: var(--pg-teal);
+        color: var(--pg-white);
+        border: none;
+        border-radius: 50px;
+        font-weight: 700;
+        padding: 0.55rem 1.4rem;
+        text-decoration: none;
+    }
+
+        .btn-pg-teal:hover {
+            background-color: var(--pg-teal-dark);
+            color: var(--pg-white);
+        }
+
+    .btn-pg-outline {
+        background-color: var(--pg-white);
+        color: var(--pg-brown);
+        border: 1.5px solid #DFD7C5;
+        border-radius: 50px;
+        font-weight: 700;
+        padding: 0.52rem 1.35rem;
+        text-decoration: none;
+    }
+
+        .btn-pg-outline:hover {
+            background-color: #EFE9D8;
+            color: var(--pg-brown);
+        }
+
+    @@media print {
+        body {
+            background-color: #FFFFFF !important;
+        }
+
+        header, nav, footer, .no-print {
+            display: none !important;
+        }
+
+        .invoice-card {
+            box-shadow: none !important;
+            border: 1px solid #DDD !important;
+            border-top: 6px solid #1B9AAA !important;
+            padding: 1.5rem !important;
+        }
+    }
+</style>
+
+<div class="container py-4">
+    <div class="invoice-wrapper">
+        <!-- Action Bar (Hidden when printing) -->
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2 no-print">
+            <a asp-controller="Appointment" asp-action="Index" class="btn-pg-outline">
+                &larr; Back to Appointments
+            </a>
+            <button type="button" onclick="window.print()" class="btn-pg-teal">
+                Print / Save E-Invoice (PDF)
+            </button>
+        </div>
+
+        <!-- E-Invoice Document -->
+        <div class="invoice-card">
+            <!-- Top Brand & Invoice Header -->
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 pb-4 mb-4 border-bottom" style="border-color: #EFE8D8 !important;">
+                <div>
+                    <h2 class="mb-1" style="color: var(--pg-brown); font-weight: 800;">PickAGroom</h2>
+                    <div class="small text-muted">Advanced Pet Grooming &amp; Spa Center</div>
+                    <div class="small text-muted">Petaling Jaya, Selangor, Malaysia</div>
+                    <div class="small text-muted">Email: support@pickagroom.local</div>
+                </div>
+
+                <div class="text-md-end">
+                    <div class="text-uppercase fw-bold small" style="color: var(--pg-teal); letter-spacing: 1px;">Official E-Invoice</div>
+                    <h4 class="fw-bold mb-1" style="color: var(--pg-brown);">@invoiceNo</h4>
+                    <div class="small text-muted mb-2">Issued: @issuedDate.ToString("dd MMM yyyy, hh:mm tt")</div>
+                    <span class="invoice-badge-paid">PAID &bull; @paymentMethodLabel</span>
+                </div>
+            </div>
+
+            <!-- Customer & Appointment Details -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <div class="invoice-info-box">
+                        <div class="small text-uppercase fw-bold text-muted mb-2">Billed To</div>
+                        <div class="fw-bold fs-6">@(Model.Customer?.name ?? "Walk-In Customer")</div>
+                        <div class="small text-muted">Phone: @(Model.Customer?.phone_no ?? "-")</div>
+                        <div class="small text-muted">Email: @(Model.Customer?.email ?? "-")</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="invoice-info-box">
+                        <div class="small text-uppercase fw-bold text-muted mb-2">Grooming Session Details</div>
+                        <div class="small"><strong>Booking Ref:</strong> #@Model.appointment_id (@Model.booking_type)</div>
+                        <div class="small"><strong>Pet:</strong> @Model.Pet?.pet_name (@Model.Pet?.pet_type)</div>
+                        <div class="small"><strong>Groomer:</strong> @(Model.Staff?.staff_name ?? "Assigned Groomer")</div>
+                        <div class="small"><strong>Session:</strong> @Model.appointment_date.ToString("dd MMM yyyy") (@Model.time_slot)</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Itemized Services Table -->
+            <div class="table-responsive mb-4">
+                <table class="table invoice-table mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 60px;">#</th>
+                            <th>Grooming Service / Add-On Description</th>
+                            <th class="text-end" style="width: 150px;">Amount (RM)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (lineItems.Any())
+                        {
+                            int idx = 1;
+                            foreach (var item in lineItems)
+                            {
+                                <tr>
+                                    <td>@idx</td>
+                                    <td class="fw-semibold">@item.Name</td>
+                                    <td class="text-end">@item.Price.ToString("F2")</td>
+                                </tr>
+                                idx++;
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td>1</td>
+                                <td class="fw-semibold">@Model.service_package</td>
+                                <td class="text-end">@subtotal.ToString("F2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Totals Summary -->
+            <div class="row justify-content-end">
+                <div class="col-md-5">
+                    <div class="p-3 rounded-4" style="background-color: #FAF8F3; border: 1px solid #EAE2D0;">
+                        <div class="d-flex justify-content-between small mb-2">
+                            <span class="text-muted">Subtotal</span>
+                            <span class="fw-semibold">RM @subtotal.ToString("F2")</span>
+                        </div>
+                        @if (discount > 0)
+                        {
+                            <div class="d-flex justify-content-between small mb-2" style="color: #C3413D;">
+                                <span>Discount Applied</span>
+                                <span class="fw-semibold">- RM @discount.ToString("F2")</span>
+                            </div>
+                        }
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color: #DFD7C5 !important;">
+                            <span class="fw-bold">Total Paid</span>
+                            <span class="fs-5" style="color: var(--pg-teal); font-weight: 800;">RM @totalPaid.ToString("F2")</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Note -->
+            <div class="text-center mt-4 pt-3 border-top small text-muted" style="border-color: #EFE8D8 !important;">
+                This is a computer-generated e-invoice from <strong>PickAGroom</strong>. No signature is required.
+            </div>
+        </div>
+    </div>
+</div>
