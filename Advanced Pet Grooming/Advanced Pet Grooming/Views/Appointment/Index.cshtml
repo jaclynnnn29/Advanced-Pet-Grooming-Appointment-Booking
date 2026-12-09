@@ -390,13 +390,25 @@
                                         }
                                         else if (item.appointment_status == "Completed")
                                         {
-                                            <a asp-controller="Payment"
-                                               asp-action="Invoice"
-                                               asp-route-appointmentId="@item.appointment_id"
-                                               class="pg-pill-invoice"
-                                               title="View & Reprint E-Invoice">
-                                                Paid &bull; Reprint E-Invoice
-                                            </a>
+                                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                                <a asp-controller="Payment"
+                                                   asp-action="Invoice"
+                                                   asp-route-appointmentId="@item.appointment_id"
+                                                   asp-route-autoPrint="true"
+                                                   class="pg-pill-invoice"
+                                                   title="View & Reprint E-Invoice">
+                                                    Paid &bull; Reprint E-Invoice
+                                                </a>
+
+                                                @if (!isAdmin)
+                                                {
+                                                    <button type="button"
+                                                            class="btn-pg-cancel-sm text-nowrap"
+                                                            onclick="openVoidPaymentModal('@item.appointment_id', '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(item.Customer?.name ?? "Customer"))', '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(item.service_package ?? ""))')">
+                                                        Void
+                                                    </button>
+                                                }
+                                            </div>
                                         }
                                         else
                                         {
@@ -452,3 +464,111 @@
         </div>
     </div>
 </div>
+
+@if (!isCustomer && !isAdmin)
+{
+    <!-- Void Payment Confirmation Modal -->
+    <div class="modal fade" id="voidPaymentModal" tabindex="-1" aria-labelledby="voidPaymentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="border-radius: 22px; border: none; border-top: 6px solid #C94A4A; box-shadow: 0 12px 32px rgba(84, 57, 39, 0.18);">
+                <div class="modal-header border-0 pb-0 pt-4 px-4">
+                    <div class="d-flex align-items-center gap-2">
+                        <span style="background-color: #FDECEA; color: #C94A4A; width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem;">
+                            !
+                        </span>
+                        <div>
+                            <h5 class="modal-title fw-bold mb-0" id="voidPaymentModalLabel" style="color: #543927;">
+                                Void Payment
+                            </h5>
+                            <small class="text-muted">Reverts the appointment to Pending and deducts from Paid revenue.</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <form asp-controller="Payment" asp-action="VoidPayment" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="voidAppointmentIdInput" name="appointmentId" value="" />
+
+                    <div class="modal-body px-4 py-3" style="color: #543927;">
+                        <!-- Booking Preview Box -->
+                        <div class="p-3 mb-3" style="background-color: #FAF8F3; border: 1px solid #EAE2D0; border-radius: 14px;">
+                            <div class="fw-bold mb-1" id="voidModalApptHeader" style="color: #543927;"></div>
+                            <small class="text-muted d-block" id="voidModalServiceDesc"></small>
+                        </div>
+
+                        <!-- Void Reason Input -->
+                        <div class="mb-3">
+                            <label for="voidReasonInput" class="form-label small fw-bold mb-1" style="color: #543927;">
+                                Reason for Voiding <span class="text-danger">*</span>
+                            </label>
+                            <input type="text"
+                                   id="voidReasonInput"
+                                   name="voidReason"
+                                   class="form-control"
+                                   placeholder="e.g., Wrong payment method or wrong discount entered"
+                                   maxlength="150"
+                                   required
+                                   oninput="validateVoidModal()"
+                                   style="border-radius: 12px; border: 1.5px solid #DFD7C5; background-color: #FCFBF7; color: #543927;" />
+                        </div>
+
+                        <!-- Type VOID Safety Confirmation -->
+                        <div>
+                            <label for="voidConfirmTextInput" class="form-label small fw-bold mb-1" style="color: #543927;">
+                                Type <span style="color: #C94A4A; font-family: monospace; background: #FDECEA; padding: 2px 6px; border-radius: 6px;">VOID</span> to confirm:
+                            </label>
+                            <input type="text"
+                                   id="voidConfirmTextInput"
+                                   class="form-control"
+                                   placeholder="Type VOID here..."
+                                   autocomplete="off"
+                                   oninput="validateVoidModal()"
+                                   style="border-radius: 12px; border: 1.5px solid #DFD7C5; background-color: #FCFBF7; color: #543927; font-weight: 600;" />
+                        </div>
+                    </div>
+
+                    <div class="modal-footer border-0 pt-0 pb-4 px-4 d-flex justify-content-end gap-2">
+                        <button type="button"
+                                class="btn"
+                                data-bs-dismiss="modal"
+                                style="background-color: #FFFFFF; color: #543927; border: 1.5px solid #DFD7C5; border-radius: 50px; font-weight: 700; padding: 0.45rem 1.3rem;">
+                            Cancel
+                        </button>
+                        <button type="submit"
+                                id="confirmVoidBtn"
+                                disabled
+                                style="background-color: #C94A4A; color: #FFFFFF; border: none; border-radius: 50px; font-weight: 700; padding: 0.48rem 1.4rem; opacity: 0.5; transition: all 0.2s ease;">
+                            Confirm Void
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openVoidPaymentModal(appointmentId, customerName, servicePackage) {
+            document.getElementById('voidAppointmentIdInput').value = appointmentId;
+            document.getElementById('voidModalApptHeader').textContent = `Appointment #${appointmentId} — ${customerName}`;
+            document.getElementById('voidModalServiceDesc').textContent = servicePackage;
+
+            document.getElementById('voidReasonInput').value = '';
+            document.getElementById('voidConfirmTextInput').value = '';
+            validateVoidModal();
+
+            const modal = new bootstrap.Modal(document.getElementById('voidPaymentModal'));
+            modal.show();
+        }
+
+        function validateVoidModal() {
+            const reason = document.getElementById('voidReasonInput').value.trim();
+            const confirmText = document.getElementById('voidConfirmTextInput').value.trim().toUpperCase();
+            const btn = document.getElementById('confirmVoidBtn');
+
+            const isValid = reason.length > 0 && confirmText === 'VOID';
+            btn.disabled = !isValid;
+            btn.style.opacity = isValid ? '1' : '0.5';
+        }
+    </script>
+}

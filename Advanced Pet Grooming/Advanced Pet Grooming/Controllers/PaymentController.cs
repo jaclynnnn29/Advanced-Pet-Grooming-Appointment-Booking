@@ -285,6 +285,65 @@ namespace Advanced_Pet_Grooming.Controllers
         }
 
         // ==========================================
+        // VOID PAYMENT (POST /Payment/VoidPayment) — Staff Only
+        // ==========================================
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> VoidPayment(int appointmentId, string? voidReason)
+        {
+            int? userId = HttpContext.Session.GetInt32("UserId");
+            string? role = HttpContext.Session.GetString("UserRole");
+
+            if (userId == null)
+                return RedirectToAction("Login", "Account");
+
+            // Block Customers and view-only Admins
+            if (string.Equals(role, "Customer", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["Error"] = "You do not have permission to void payments.";
+                return RedirectToAction("Index", "Appointment");
+            }
+
+            if (string.IsNullOrWhiteSpace(voidReason))
+            {
+                TempData["Error"] = "Please provide a reason before voiding a payment.";
+                return RedirectToAction("Index", "Appointment");
+            }
+
+            var appointment = await _context.Appointments
+                .FirstOrDefaultAsync(a => a.appointment_id == appointmentId);
+
+            if (appointment == null)
+                return NotFound();
+
+            var payment = await _context.Payments
+                .Where(p => p.appointment_id == appointmentId && p.payment_status == "Paid")
+                .OrderByDescending(p => p.paid_at)
+                .FirstOrDefaultAsync();
+
+            if (payment == null)
+            {
+                TempData["Error"] = $"No active paid record was found for Appointment #{appointmentId}.";
+                return RedirectToAction("Index", "Appointment");
+            }
+
+            string staffName = HttpContext.Session.GetString("UserName") ?? $"Staff #{userId}";
+
+            // 1. Mark payment record as Voided (preserves audit trail & excludes from Paid revenue)
+            payment.payment_status = "Voided";
+            payment.invoice_details = $"{payment.invoice_details} | VOIDED on {DateTime.Now:dd/MM/yyyy HH:mm} by {staffName} (Reason: {voidReason.Trim()})";
+
+            // 2. Revert appointment status back to Pending so it can be re-billed or cancelled
+            appointment.appointment_status = "Pending";
+
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = $"Payment ({payment.transaction_id}) for Appointment #{appointmentId} has been voided. Status reverted to Pending.";
+            return RedirectToAction("Index", "Appointment");
+        }
+
+        // ==========================================
         // ONE-TIME HELPER: BACKFILL MISSING PAYMENTS FOR COMPLETED APPOINTMENTS
         // Visit /Payment/SyncCompletedAppointments while logged in as Admin
         // ==========================================
