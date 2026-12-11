@@ -86,42 +86,6 @@ namespace Advanced_Pet_Grooming.Controllers
             return items;
         }
 
-        // Helper: Validates discount limits and ensures payable total never drops below RM 0.00
-        private (decimal PayableTotal, decimal AppliedDiscount, string? ValidationMessage) ApplyDiscountLimits(
-            decimal currentTotalAmount,
-            decimal? rawDiscountValue,
-            string? discountType)
-        {
-            decimal discountInput = rawDiscountValue ?? 0m;
-
-            // Reconstruct pre-discount subtotal when discountAmount was already subtracted client-side
-            decimal subtotal = Math.Max(0m, currentTotalAmount + Math.Max(0m, discountInput));
-
-            if (string.Equals(discountType, "Percentage", StringComparison.OrdinalIgnoreCase))
-            {
-                // Enforce 0% minimum and 100% maximum limit
-                decimal clampedPercent = Math.Clamp(discountInput, 0m, 100m);
-                decimal discountRm = Math.Round(subtotal * (clampedPercent / 100m), 2, MidpointRounding.AwayFromZero);
-                decimal payableTotal = Math.Max(0m, subtotal - discountRm);
-
-                string? message = (discountInput < 0m || discountInput > 100m)
-                    ? "Percentage discount must be between 0% and 100%. Discount has been clamped and Payable Total cannot drop below RM 0.00."
-                    : null;
-
-                return (payableTotal, discountRm, message);
-            }
-
-            // Fixed RM discount: enforce 0 minimum and subtotal maximum
-            decimal clampedRmDiscount = Math.Clamp(discountInput, 0m, subtotal);
-            decimal finalTotal = Math.Max(0m, subtotal - clampedRmDiscount);
-
-            string? rmMessage = (discountInput < 0m || discountInput > subtotal)
-                ? "Discount is outside allowed limits. Payable Total has been set to RM 0.00."
-                : null;
-
-            return (finalTotal, clampedRmDiscount, rmMessage);
-        }
-
         // ==========================================
         // POS CHECKOUT SCREEN (GET /Payment/Create?appointmentId=9)
         // ==========================================
@@ -173,7 +137,6 @@ namespace Advanced_Pet_Grooming.Controllers
             string paymentMethod,
             decimal? cashReceived,
             decimal? discountAmount,
-            string? discountType,
             string? transactionReference,
             string? remarks)
         {
@@ -197,17 +160,8 @@ namespace Advanced_Pet_Grooming.Controllers
             if (appointment == null)
                 return NotFound();
 
-            var discountResult = ApplyDiscountLimits(totalAmount, discountAmount, discountType);
-            totalAmount = discountResult.PayableTotal;
-            discountAmount = discountResult.AppliedDiscount;
-
-            if (!string.IsNullOrEmpty(discountResult.ValidationMessage))
-            {
-                TempData["Error"] = discountResult.ValidationMessage;
-                return RedirectToAction("Create", new { appointmentId });
-            }
-
-            totalAmount = Math.Max(0m, totalAmount);
+            if (totalAmount < 0)
+                totalAmount = 0;
 
             if (paymentMethod == "Cash" && (cashReceived ?? 0) < totalAmount)
             {
